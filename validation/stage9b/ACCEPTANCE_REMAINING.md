@@ -28,6 +28,10 @@ and the full PHYSICS_PLAN.md scope remain in force.
   The completed uniform controls showed outlet excursions in both solvers
   over 256 matched windows per run. The original window plateau criterion,
   gradient thickness and numerical convergence remain open.
+- The reduced-time-step E run has 1024 verified windows and a complete
+  conservation ledger. Its width and density profile are close to C160 at this
+  exposure. The outlet threshold remains exceeded. Finish the domain contrast
+  with F and use independent runs to assess the remaining statistical spread.
 
 ## Required next decisions and evidence
 
