@@ -29,5 +29,11 @@ struct CollisionModel {
   static void Apply(std::vector<Particle>& particles, Point velocity,
                     double length, double local_kn, double dt,
                     utils::RandomStream& random);
+ private:
+  friend class Cell;
+  static CollisionStats ApplyWithSpeedBound(std::vector<Particle>& particles,
+      Point velocity, double length, double local_kn, double dt,
+      utils::RandomStream& random, const CollisionParameters& parameters,
+      double max_speed_squared);
 };
 }  // namespace mc3d

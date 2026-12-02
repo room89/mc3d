@@ -584,7 +584,8 @@ StepResult SimulationRunner::AdvanceStep(bool reuse_balance_inventory) {
   };
   StepResult result;
   try {
-    result = cluster_.TimeStep();
+    // The runner-installed callback only observes the pre-collision state.
+    result = cluster_.AdvanceTimeStep(true);
   } catch (...) {
     cluster_.before_step = {};
     throw;

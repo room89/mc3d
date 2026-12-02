@@ -175,7 +175,9 @@ void CellCluster::SetSize(double Lx, double Ly, double Lz) {
   this->Lz = Lz;
 }
 
-StepResult CellCluster::TimeStep() {
+StepResult CellCluster::TimeStep() { return AdvanceTimeStep(!before_step); }
+
+StepResult CellCluster::AdvanceTimeStep(bool reuse_speed_bound) {
   if (body_) body_->ResetStepSurfaceExchange();
   step_incoming = {};
   step_outgoing = {};
@@ -199,6 +201,10 @@ StepResult CellCluster::TimeStep() {
   if (t < t_end && (!(dt > 0) || !std::isfinite(dt) || t + dt == t))
     throw std::runtime_error("Time step cannot advance simulation time");
   if (before_step) before_step();
+  if (!reuse_speed_bound) {
+    // External callbacks may change particle velocities.
+    for (auto& cell : cells) cell.prepared_max_speed_squared_ = -1;
+  }
   LOG_INFO() << "dt = " << dt << " t = " << t;
 
   // Linked neighbors require ordered delivery during the subsequent gather.

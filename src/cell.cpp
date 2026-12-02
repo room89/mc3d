@@ -8,6 +8,7 @@
 #include <iterator>
 #include <limits>
 #include <mutex>
+#include <utility>
 #include <stdexcept>
 #include <utils/logger.hpp>
 #include <utils/utils.hpp>
@@ -136,11 +137,12 @@ void Cell::Collisions() {
   CollisionsWithPreparedMoments();
 }
 
-void Cell::CollisionsWithPreparedMoments() {
+void Cell::CollisionsWithPreparedMoments(double max_speed_squared) {
   ValidateGasPopulation();
   if (particles.size() < 2 || dt <= 0) return;
   CalculateKn();
-  CollisionModel::ApplyWithStats(particles, velocity, L, Kn_l, dt, Random(), collision_parameters);
+  CollisionModel::ApplyWithSpeedBound(particles, velocity, L, Kn_l, dt, Random(),
+                                     collision_parameters, max_speed_squared);
 }
 
 void Cell::MoveParticles() {
@@ -302,14 +304,17 @@ double Cell::CollisionFrequencyBound() const {
   return FrequencyFromPeculiarSpeedSum(SumSquaredPeculiarSpeeds(mean));
 }
 
-long double Cell::SumSquaredPeculiarSpeeds(Point mean) const {
+long double Cell::SumSquaredPeculiarSpeeds(Point mean, double* maximum) const {
+  double max_squared = 0;
   long double sum = 0;
   for (const auto& particle : particles) {
     const auto d = particle.velocity - mean;
+    if (maximum) max_squared = std::max(max_squared, d * d);
     sum += static_cast<long double>(d.x) * d.x +
            static_cast<long double>(d.y) * d.y +
            static_cast<long double>(d.z) * d.z;
   }
+  if (maximum) *maximum = max_squared;
   return sum;
 }
 
@@ -332,7 +337,9 @@ double Cell::CalculateDt() {
   if (volume_ == 0) return dt = std::numeric_limits<double>::infinity();
   RefreshMoments();
   dt = std::numeric_limits<double>::infinity();
-  const long double peculiar = SumSquaredPeculiarSpeeds(velocity);
+  const bool collision_pairs = particles.size() >= 2 && collision_parameters.kind != CollisionKind::None;
+  const long double peculiar = SumSquaredPeculiarSpeeds(velocity,
+      collision_pairs ? &prepared_max_speed_squared_ : nullptr);
   const double local_temperature =
       particles.empty() ? 0 : double(peculiar / (3 * particles.size()));
   double c = std::sqrt(2 * local_temperature);
@@ -348,8 +355,7 @@ double Cell::CalculateDt() {
       resolution.transport_axis = axis;
       break;
     }
-  if (particles.size() < 2 || collision_parameters.kind == CollisionKind::None)
-    return dt;
+  if (!collision_pairs) return dt;
   resolution.frequency = FrequencyFromPeculiarSpeedSum(peculiar);
   if (local_temperature > 0) {
     const double power = collision_parameters.kind == CollisionKind::HS
@@ -385,7 +391,7 @@ void Cell::Calculate() {
 }
 
 void Cell::CalculateWithPreparedMoments() {
-  CollisionsWithPreparedMoments();
+  CollisionsWithPreparedMoments(std::exchange(prepared_max_speed_squared_, -1));
   AdvanceParticles();
 }
 
