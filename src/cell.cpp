@@ -299,11 +299,22 @@ double Cell::CollisionFrequencyBound() const {
   const auto n = particles.size();
   if (n < 2 || collision_parameters.kind == CollisionKind::None) return 0;
   const auto mean = ComputeMoments().velocity;
+  return FrequencyFromPeculiarSpeedSum(SumSquaredPeculiarSpeeds(mean));
+}
+
+long double Cell::SumSquaredPeculiarSpeeds(Point mean) const {
   long double sum = 0;
   for (const auto& particle : particles) {
-    const auto c = particle.velocity - mean;
-    sum += static_cast<long double>(c.x)*c.x + static_cast<long double>(c.y)*c.y + static_cast<long double>(c.z)*c.z;
+    const auto d = particle.velocity - mean;
+    sum += static_cast<long double>(d.x) * d.x +
+           static_cast<long double>(d.y) * d.y +
+           static_cast<long double>(d.z) * d.z;
   }
+  return sum;
+}
+
+double Cell::FrequencyFromPeculiarSpeedSum(long double sum) const {
+  const auto n = particles.size();
   const double g = std::sqrt(2 * sum / (n - 1));
   const double denominator = std::sqrt(2.) * L * Kn * reference_particle_count_ * (volume_ / GetSize().Volume());
   if (!(denominator > 0) || !std::isfinite(denominator))
@@ -321,13 +332,7 @@ double Cell::CalculateDt() {
   if (volume_ == 0) return dt = std::numeric_limits<double>::infinity();
   RefreshMoments();
   dt = std::numeric_limits<double>::infinity();
-  long double peculiar = 0;
-  for (const auto& particle : particles) {
-    const auto d = particle.velocity - velocity;
-    peculiar += static_cast<long double>(d.x) * d.x +
-                static_cast<long double>(d.y) * d.y +
-                static_cast<long double>(d.z) * d.z;
-  }
+  const long double peculiar = SumSquaredPeculiarSpeeds(velocity);
   const double local_temperature =
       particles.empty() ? 0 : double(peculiar / (3 * particles.size()));
   double c = std::sqrt(2 * local_temperature);
@@ -343,9 +348,10 @@ double Cell::CalculateDt() {
       resolution.transport_axis = axis;
       break;
     }
-  resolution.frequency = CollisionFrequencyBound();
-  if (particles.size() >= 2 && local_temperature > 0 &&
-      collision_parameters.kind != CollisionKind::None) {
+  if (particles.size() < 2 || collision_parameters.kind == CollisionKind::None)
+    return dt;
+  resolution.frequency = FrequencyFromPeculiarSpeedSum(peculiar);
+  if (local_temperature > 0) {
     const double power = collision_parameters.kind == CollisionKind::HS
                              ? 1
                              : 2 - 2 * collision_parameters.omega;

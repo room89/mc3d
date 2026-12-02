@@ -60,6 +60,8 @@ class Cell {
   void CollisionsWithPreparedMoments();
   void AdvanceParticles();
   void RefreshMoments();
+  long double SumSquaredPeculiarSpeeds(Point mean) const;
+  double FrequencyFromPeculiarSpeedSum(long double sum) const;
   bool ContainsPosition(const Point& position) const {
     return position.x >= apex.x && position.x < apex.x + lx &&
            position.y >= apex.y && position.y < apex.y + ly &&
