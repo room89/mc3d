@@ -34,11 +34,12 @@ CollisionStats CollisionModel::ApplyWithStats(
   };
   for (const auto& p : particles)
     max_speed_squared = std::max(max_speed_squared, speed_squared(p.velocity));
-  if (max_speed_squared == 0 && parameters.Rate(0) == 0) return stats;
-  double g_max = 2 * std::sqrt(max_speed_squared);
+  const auto rate = parameters.PrepareRate();
+  double majorant_rate = rate(2 * std::sqrt(max_speed_squared));
+  if (max_speed_squared == 0 && majorant_rate == 0) return stats;
   // N*(N-1)/2 distinct unordered pairs, with particle weight set by N0.
   double factor = 2 * sqrt(2.) * L * Kn_l / (particles.size() - 1);
-  double frequency_t = factor / parameters.Rate(g_max);
+  double frequency_t = factor / majorant_rate;
 
   double t = 0;
 
@@ -75,9 +76,10 @@ CollisionStats CollisionModel::ApplyWithStats(
 
     double rr = random.Uniform();
 
-    if (parameters.Rate(gmod) > parameters.Rate(g_max) * (1 + 1e-12))
+    const double pair_rate = rate(gmod);
+    if (pair_rate > majorant_rate * (1 + 1e-12))
       throw std::logic_error("Collision rate exceeds majorant");
-    if (parameters.Rate(gmod) / parameters.Rate(g_max) > rr) {
+    if (pair_rate / majorant_rate > rr) {
       double r1 = random.Uniform();
       double r2 = random.Uniform();
 
@@ -89,10 +91,12 @@ CollisionStats CollisionModel::ApplyWithStats(
       ++stats.accepted_collisions;
       particle_1->velocity = v1;
       particle_2->velocity = v2;
-      max_speed_squared =
-          std::max({max_speed_squared, speed_squared(v1), speed_squared(v2)});
-      g_max = 2 * std::sqrt(max_speed_squared);
-      frequency_t = factor / parameters.Rate(g_max);
+      const double new_max = std::max({max_speed_squared, speed_squared(v1), speed_squared(v2)});
+      if (new_max > max_speed_squared) {
+        max_speed_squared = new_max;
+        majorant_rate = rate(2 * std::sqrt(max_speed_squared));
+        frequency_t = factor / majorant_rate;
+      }
     }
   }
   return stats;
