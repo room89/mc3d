@@ -47,7 +47,7 @@ bool CellCluster::Initialize(unsigned int ncx, unsigned int ncy,
   LOG_DEBUG() << bool(body);
   InvalidateBodyCheck();
   body_ = std::move(body);
-  if (body_) body_->PrepareQueries();
+  if (body_) body_->PrepareCellBoundaries();
   if (wall_heat_capacity) {
     if (!body_ || !(density > 0) || !std::isfinite(density))
       throw std::invalid_argument("Surface heating requires a body and positive reference particle density");

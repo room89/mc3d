@@ -28,52 +28,24 @@ void InnerBoundary::SetWallTemperature(double temperature) {
 }
 
 bool InnerBoundary::AddPolygon(Geometry& body, Point cell_center, double L) {
+  body.PrepareCellBoundaries();
+  has_polygon_ = std::any_of(body.poligons.begin(), body.poligons.end(), [&](const auto& entry) {
+    const auto& polygon = *entry;
+    const auto center = polygon.GetGmt();
+    if ((center - cell_center).Mod() < L || (polygon.p1 - cell_center).Mod() < L ||
+        (polygon.p2 - cell_center).Mod() < L || (polygon.p3 - cell_center).Mod() < L)
+      return true;
 
-  poligon_ptrs.clear();
-
-  auto poligon_iter = body.poligons.begin();
-
-  while (poligon_iter != body.poligons.end()) {
-    Polygon& polygon = *(*poligon_iter);
-    polygon.Fix();
-    const auto& distance_to_gmt = (polygon.GetGmt() - cell_center).Mod();
-    const auto& distance_to_p1 = (polygon.GetP1() - cell_center).Mod();
-    const auto& distance_to_p2 = (polygon.GetP2() - cell_center).Mod();
-    const auto& distance_to_p3 = (polygon.GetP3() - cell_center).Mod();
-    if (distance_to_gmt < L    // проверка растояния до ГМТ полигона
-        || distance_to_p1 < L  // проверка растояния до первого угла полигона
-        || distance_to_p2 < L  // проверка растояния до второго угла полигона
-        || distance_to_p3 < L  // проверка растояния до третьего угла полигона
-    ) {
-      poligon_ptrs.emplace_back(polygon);
-    } else {
-      double dist = (cell_center - polygon.GetGmt()) * polygon.normal;
-      if ((dist < L) && (dist > -L)) {
-        Point point_on_poligon = cell_center + polygon.normal * dist;
-
-        polygon.Fix();
-
-        Point a = polygon.GetP2() - polygon.GetP1();
-        Point b = polygon.GetP3() - polygon.GetP2();
-        Point c = polygon.GetP1() - polygon.GetP3();
-
-        Point d1 = polygon.GetP1() - point_on_poligon;
-        Point d2 = polygon.GetP2() - point_on_poligon;
-        Point d3 = polygon.GetP3() - point_on_poligon;
-
-        // Более строгая проверка принадлежности точки полигону
-        if (polygon.GetNormal() * d1.Cross(a) > -kEpsilon * 10.0 &&
-            polygon.GetNormal() * d2.Cross(b) > -kEpsilon * 10.0 &&
-            polygon.GetNormal() * d3.Cross(c) > -kEpsilon * 10.0) {
-          poligon_ptrs.emplace_back(polygon);
-        }
-      }
-    }
-
-    poligon_iter++;
-  }
-
-  return !poligon_ptrs.empty();
+    const double dist = (cell_center - center) * polygon.normal;
+    if (!(dist < L && dist > -L)) return false;
+    const Point projected = cell_center + polygon.normal * dist;
+    const auto inside_edge = [&](Point start, Point end) {
+      return polygon.normal * (start - projected).Cross(end - start) > -kEpsilon * 10.0;
+    };
+    return inside_edge(polygon.p1, polygon.p2) && inside_edge(polygon.p2, polygon.p3) &&
+           inside_edge(polygon.p3, polygon.p1);
+  });
+  return has_polygon_;
 }
 
 int InnerBoundary::BoundaryCondition(std::vector<Particle>& cluster_particle,
@@ -269,5 +241,5 @@ Geometry* InnerBoundary::GetGeometryPtr() {
   return geometry_;
 }
 
-bool InnerBoundary::Empty() const { return poligon_ptrs.empty(); }
+bool InnerBoundary::Empty() const { return !has_polygon_; }
 }  // namespace mc3d

@@ -37,12 +37,14 @@ class Geometry {
   bool supported_volume_ = false;
   void InvalidateQueries() {
     supported_volume_ = false;
+    cell_boundaries_prepared_ = false;
     query_bounds_.reset();
     query_tolerance_.reset();
     query_triangles_.clear();
   }
 
  private:
+  bool cell_boundaries_prepared_ = false;
   struct QueryTriangle {
     Point origin;
     Point e1;
@@ -117,6 +119,8 @@ class Geometry {
   std::optional<Point> ExteriorPoint(Point interior) const;
   // Prepare on the setup thread. Geometry must not be edited during queries.
   void PrepareQueries();
+  // Orient faces before caching triangle edges for cell initialization.
+  void PrepareCellBoundaries();
   std::pair<Point, Point> Bounds() const;
   double SurfaceTolerance() const;
   void AccumulateForce(Polygon& polygon, Point impulse, double energy = 0);
