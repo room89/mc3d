@@ -79,10 +79,33 @@ void StatisticalDiagnostics::BeforeStep(bool reuse_balance_inventory) {
         std::max(0., std::min(start_ + dt_, w.end) - std::max(start_, w.start));
     if (h == 0) continue;
     w.elapsed += h;
-    for (size_t i = 0; i < cluster_.cells.size(); ++i) {
-      auto& sum = w.cells[i];
-      sum.duration += h;
-      for (const auto& p : cluster_.cells[i].particles) sum.Add(p.velocity, h);
+    const size_t count = cluster_.cells.size();
+    auto accumulate = [&](size_t begin, size_t end) {
+      for (size_t i = begin; i < end; ++i) {
+        auto& sum = w.cells[i];
+        sum.duration += h;
+        for (const auto& p : cluster_.cells[i].particles) sum.Add(p.velocity, h);
+      }
+    };
+    const size_t workers = std::min(cluster_.thread_pool_.GetThreadCount(), count / 32);
+    if (workers < 2) {
+      accumulate(0, count);
+      continue;
+    }
+    std::vector<std::future<void>> tasks;
+    tasks.reserve(workers);
+    try {
+      const size_t block = count / workers;
+      for (size_t worker = 0; worker < workers; ++worker) {
+        const size_t begin = worker * block;
+        const size_t end = worker + 1 == workers ? count : begin + block;
+        tasks.push_back(cluster_.thread_pool_.Execute([&, begin, end] { accumulate(begin, end); }));
+      }
+      for (auto& task : tasks) task.get();
+    } catch (...) {
+      // The window and accumulator must outlive every submitted task.
+      for (auto& task : tasks) if (task.valid()) task.wait();
+      throw;
     }
   }
 }
