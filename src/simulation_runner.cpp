@@ -8,7 +8,7 @@
 namespace mc3d {
 namespace {
 
-constexpr std::size_t kEstimatedRowSize = 90;
+constexpr std::size_t kSnapshotBufferSize = 256 * 1024;
 constexpr int kOutputPrecision = 8;
 constexpr double kSnapshotTolerance = 1e-9;
 
@@ -109,9 +109,11 @@ bool SnapshotWriter::WriteFile() {
 }
 
 bool SnapshotWriter::WriteTextSnapshot(std::ofstream& file) {
-  const std::size_t cell_count = cluster_.cells.size();
   std::string buffer;
-  buffer.reserve(1 + kEstimatedRowSize * cell_count);
+  // Allow the last complete row to cross the write threshold.
+  constexpr std::size_t rowAllowance = 256;
+  const auto rows = std::min(cluster_.cells.size(), kSnapshotBufferSize / rowAllowance);
+  buffer.reserve((rows + 1) * rowAllowance);
   buffer.append("x;y;z;N;ro;T;vx;vy;vz;E\n");
 
   for (auto& cell : cluster_.cells) {
@@ -145,6 +147,11 @@ bool SnapshotWriter::WriteTextSnapshot(std::ofstream& file) {
     buffer.push_back(';');
     AppendDouble(buffer, moments.energy);
     buffer.push_back('\n');
+    if (buffer.size() >= kSnapshotBufferSize) {
+      file.write(buffer.data(), static_cast<std::streamsize>(buffer.size()));
+      if (!file) return false;
+      buffer.clear();
+    }
   }
 
   file.write(buffer.data(), static_cast<std::streamsize>(buffer.size()));
