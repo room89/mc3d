@@ -87,7 +87,8 @@ class CellCluster {
     std::size_t end;
   };
   using OutgoingSources = std::vector<OutgoingSource>;
-  OutgoingSources GatherParticles();
+  bool HasNeighbors() const;
+  OutgoingSources GatherParticles(bool already_sorted = false);
   // Returned storage statistics are consumed only by the standalone memory probe.
   struct RoutingStorage { std::size_t size = 0, capacity = 0; };
   RoutingStorage DistributeSources(const OutgoingSources& sources, std::vector<Particle>& output);
