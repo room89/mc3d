@@ -2,17 +2,19 @@
 
 #include <filesystem>
 #include <iomanip>
-#include <sstream>
 
 #include "../third_party/json.hpp"
 namespace mc3d {
 namespace {
-void AtomicWrite(const std::string& path, const std::string& text) {
-  std::ofstream out(path + ".tmp");
-  out << text;
+void Publish(std::ofstream& out, const std::string& path) {
   out.close();
   if (!out) throw std::runtime_error("Cannot write statistics: " + path);
   std::filesystem::rename(path + ".tmp", path);
+}
+void AtomicWrite(const std::string& path, const std::string& text) {
+  std::ofstream out(path + ".tmp");
+  out << text;
+  Publish(out, path);
 }
 void Vector(std::ostream& out, Point p) {
   out << ';' << p.x << ';' << p.y << ';' << p.z;
@@ -178,7 +180,9 @@ void StatisticalDiagnostics::Write() {
           cluster_.body_ && cluster_.body_->SurfaceHeatingEnabled();
       if (!changed && !dynamic) continue;
       if (changed) {
-        std::ostringstream f;
+        const auto path = "cell_statistics_" + std::to_string(k) + ".csv";
+        std::ofstream f(path + ".tmp");
+        if (!f) throw std::runtime_error("Cannot write statistics: " + path);
         f << std::setprecision(17);
         f << "window;start;end;observed_time;complete;cell;status;Vgas;A0;"
              "origin_"
@@ -216,9 +220,11 @@ void StatisticalDiagnostics::Write() {
             f << ";;;;;;;;;;;;;";
           f << '\n';
         }
-        AtomicWrite("cell_statistics_" + std::to_string(k) + ".csv", f.str());
+        Publish(f, path);
       }
-      std::ostringstream s;
+      const auto surface_path = "surface_statistics_" + std::to_string(k) + ".csv";
+      std::ofstream s(surface_path + ".tmp");
+      if (!s) throw std::runtime_error("Cannot write statistics: " + surface_path);
       s << std::setprecision(17)
         << "window;start;end;observed_time;complete;polygon;area;wall_"
            "temperature_at_output;heat_capacity;Jx;Jy;Jz;Q;Fx;Fy;Fz;power;heat_"
@@ -241,7 +247,7 @@ void StatisticalDiagnostics::Write() {
           s << ";;;;;";
         s << '\n';
       }
-      AtomicWrite("surface_statistics_" + std::to_string(k) + ".csv", s.str());
+      Publish(s, surface_path);
       w.written_elapsed = w.elapsed;
       w.written_complete = complete;
     }
