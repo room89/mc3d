@@ -50,7 +50,7 @@ StatisticalDiagnostics::StatisticalDiagnostics(CellCluster& cluster,
   if (statistics_)
     for (auto w : intervals)
       windows_.push_back(
-          {w[0], w[1], 0, std::vector<WindowMoments>(cluster.cells.size()),
+          {w[0], w[1], 0, {},
            std::vector<SurfaceSum>(cluster.body_ ? cluster.body_->PolygonCount()
                                                  : 0)});
   initial_ = last_ = Inventory();
@@ -80,6 +80,7 @@ void StatisticalDiagnostics::BeforeStep(bool reuse_balance_inventory) {
     const double h =
         std::max(0., std::min(start_ + dt_, w.end) - std::max(start_, w.start));
     if (h == 0) continue;
+    if (w.cells.empty()) w.cells.resize(cluster_.cells.size());
     w.elapsed += h;
     for (size_t i = 0; i < cluster_.cells.size(); ++i) {
       auto& sum = w.cells[i];
@@ -190,8 +191,9 @@ void StatisticalDiagnostics::Write() {
              "A3x;"
              "A3y;A3z;mean_N;density;ux;uy;uz;Tstat;Pxx;Pxy;Pxz;Pyy;Pyz;Pzz;qx;"
              "qy;qz\n";
-        for (size_t i = 0; i < w.cells.size(); ++i) {
-          const auto& a = w.cells[i];
+        const WindowMoments unobserved{};
+        for (size_t i = 0; i < cluster_.cells.size(); ++i) {
+          const auto& a = w.cells.empty() ? unobserved : w.cells[i];
           const auto& cell = cluster_.cells[i];
           const double volume = cell.GetVolume();
           const char* status = volume == 0      ? "solid"
@@ -250,6 +252,8 @@ void StatisticalDiagnostics::Write() {
       Publish(s, surface_path);
       w.written_elapsed = w.elapsed;
       w.written_complete = complete;
+      // Dynamic walls can still refresh surface output after the window closes.
+      if (changed && complete) std::vector<WindowMoments>().swap(w.cells);
     }
   if (balance_) {
     auto quantity = [&](const ConservedQuantity& x) {
