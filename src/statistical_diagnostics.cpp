@@ -66,11 +66,11 @@ StatisticalDiagnostics::StatisticalDiagnostics(CellCluster& cluster,
                 "N_out_y_pos;N_out_z_neg;N_out_z_pos;N_out_multiple\n");
   }
 }
-void StatisticalDiagnostics::BeforeStep() {
+void StatisticalDiagnostics::BeforeStep(bool reuse_balance_inventory) {
   start_ = cluster_.t;
   dt_ = cluster_.dt;
   if (balance_) {
-    before_ = Inventory();
+    before_ = reuse_balance_inventory ? last_ : Inventory();
     wall_before_ = WallEnergy();
   }
   if (!statistics_) return;

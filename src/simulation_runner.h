@@ -41,7 +41,8 @@ class SimulationRunner {
       statistics_ = std::make_unique<StatisticalDiagnostics>(cluster_, config);
   }
   StepResult Step();
-  void Compute();
+  enum class ProgressCallbacks { MayModifyParticles, ObserveOnly };
+  void Compute(ProgressCallbacks callbacks = ProgressCallbacks::MayModifyParticles);
   std::function<void(double, std::size_t)> progress;
   std::function<void(double, std::size_t, const std::string&, std::size_t)> runtime_progress;
   double Time() const { return cluster_.t; }
@@ -63,6 +64,7 @@ class SimulationRunner {
     double dt;
   };
   std::optional<ResolutionStep> pending_resolution_;
+  StepResult AdvanceStep(bool reuse_balance_inventory);
   void WriteResolution();
   void WriteResolutionCells(ResolutionStep step);
   void FlushLastResolution();

@@ -329,7 +329,7 @@ bool SimulationRunner::UpdateSnapshotSchedule() {
   return false;
 }
 
-void SimulationRunner::Compute() {
+void SimulationRunner::Compute(ProgressCallbacks callbacks) {
   if (resolution_diagnostics_ && !steps_) {
     std::ofstream out("resolution_steps.csv");
     out << "step;time;end_time;dt;transport_limit;collision_limit;max_dt_nu;"
@@ -340,6 +340,9 @@ void SimulationRunner::Compute() {
     out.close();
     RequireWrite(bool(out));
   }
+  // A new Compute call can follow external changes to the cluster.
+  const bool continuous_inventory = callbacks == ProgressCallbacks::ObserveOnly ||
+                                    (!progress && !runtime_progress);
   size_t step = 0;
   RuntimeControl control(runtime_control_path_, cluster_.thread_pool_.GetCapacity());
   std::chrono::steady_clock::duration work{};
@@ -350,9 +353,10 @@ void SimulationRunner::Compute() {
     if(runtime_progress) runtime_progress(cluster_.t, steps_, control.Mode(), workers);
     const auto started = std::chrono::steady_clock::now();
     {
-      LOG_INFO() << "Time step:" << ++step;
+      ++step;
+      LOG_INFO() << "Time step:" << step;
       utils::Stopwatch stopwatch("ClusterStep");
-      Step();
+      AdvanceStep(step > 1 && continuous_inventory);
     }
     work = std::chrono::steady_clock::now() - started;
     if(progress) progress(cluster_.t, steps_);
@@ -556,10 +560,12 @@ void SimulationRunner::WriteResolution() {
     pending_resolution_ = resolution;
 }
 
-StepResult SimulationRunner::Step() {
-  cluster_.before_step = [this] {
+StepResult SimulationRunner::Step() { return AdvanceStep(false); }
+
+StepResult SimulationRunner::AdvanceStep(bool reuse_balance_inventory) {
+  cluster_.before_step = [this, reuse_balance_inventory] {
     if (resolution_diagnostics_) WriteResolution();
-    if (statistics_) statistics_->BeforeStep();
+    if (statistics_) statistics_->BeforeStep(reuse_balance_inventory);
   };
   StepResult result;
   try {

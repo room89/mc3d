@@ -5,7 +5,7 @@ namespace mc3d {
 class StatisticalDiagnostics {
  public:
   StatisticalDiagnostics(CellCluster& cluster, const SimulationConfig& config);
-  void BeforeStep();
+  void BeforeStep(bool reuse_balance_inventory = false);
   void AfterStep();
   void Write();
 
