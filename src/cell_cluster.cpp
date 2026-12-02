@@ -201,7 +201,8 @@ StepResult CellCluster::TimeStep() {
   if (before_step) before_step();
   LOG_INFO() << "dt = " << dt << " t = " << t;
 
-  //  auto cell_iter = cells.begin();
+  // Linked neighbors require ordered delivery during the subsequent gather.
+  const bool sort_after_motion = !HasNeighbors();
 
   {
     utils::Stopwatch sw("TimeStep::CalculateCells");
@@ -220,7 +221,10 @@ StepResult CellCluster::TimeStep() {
         const auto end = std::min(begin + chunk_size, cells.size());
         for (auto i = begin; i < end; ++i) {
           // SyncDt prepared moments; only the common dt changed since then.
-          try { cells[i].CalculateWithPreparedMoments(); }
+          try {
+            cells[i].CalculateWithPreparedMoments();
+            if (sort_after_motion) cells[i].Sort();
+          }
           catch (...) { if (!failure) failure = std::current_exception(); }
         }
       }
@@ -248,7 +252,7 @@ StepResult CellCluster::TimeStep() {
   OutgoingSources outgoing;
   {
     utils::Stopwatch sw("TimeStep::GatherParticles");
-    outgoing = GatherParticles();
+    outgoing = GatherParticles(sort_after_motion);
     LOG_INFO() << "particle_buffer_size:" << (outgoing.empty() ? 0 : outgoing.back().end);
   }
 
@@ -414,7 +418,12 @@ std::size_t CellCluster::CountBodyParticles() {
   return count;
 }
 
-CellCluster::OutgoingSources CellCluster::GatherParticles() {
+bool CellCluster::HasNeighbors() const {
+  return std::any_of(cells.begin(), cells.end(),
+      [](const Cell& cell) { return !cell.neighbors.empty(); });
+}
+
+CellCluster::OutgoingSources CellCluster::GatherParticles(bool already_sorted) {
   auto describe = [&](bool include_cells) {
     OutgoingSources sources;
     std::size_t total = 0;
@@ -429,12 +438,11 @@ CellCluster::OutgoingSources CellCluster::GatherParticles() {
     if (include_cells) for (auto& cell : cells) append(cell.GetBuffer());
     return sources;
   };
+  if (already_sorted) return describe(true);
   constexpr size_t chunk_size = 32;
   const auto chunks = cells.size() / chunk_size + (cells.size() % chunk_size != 0);
   const auto workers = std::min(thread_pool_.GetThreadCount(), chunks);
-  const bool has_neighbors = std::any_of(cells.begin(), cells.end(),
-      [](const Cell& cell) { return !cell.neighbors.empty(); });
-  if (has_neighbors) {
+  if (HasNeighbors()) {
     // Neighbor arrivals can affect cells later in this same traversal.
     for (auto& cell : cells) {
       cell.Sort();
