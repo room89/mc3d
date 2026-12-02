@@ -264,7 +264,7 @@ bool SnapshotWriter::WriteCellFile(const std::string& init_file) {
     return false;
   }
 
-  file << "cluster" << std::endl;
+  file << "cluster" << '\n';
 
   for (auto& cell : cluster_.cells) {
     cell.ValidateGasPopulation();
@@ -276,27 +276,27 @@ bool SnapshotWriter::WriteCellFile(const std::string& init_file) {
       V.x > 0 ? alpha = 0 : alpha = 3.141592654;
     }
 
-    file << "\tcell" << endl;
+    file << "\tcell" << '\n';
 
-    file << "\t\tapex\t" << cell.GetApex() << endl;
+    file << "\t\tapex\t" << cell.GetApex() << '\n';
 
-    file << "\t\tsize\t" << cell.GetSize() << endl;
+    file << "\t\tsize\t" << cell.GetSize() << '\n';
 
-    file << "\t\tS\t" << S << endl;
+    file << "\t\tS\t" << S << '\n';
 
-    file << "\t\talpha\t" << alpha << endl;
+    file << "\t\talpha\t" << alpha << '\n';
 
-    file << "\t\tparticles\t" << cell.GetParticleCount() << endl;
+    file << "\t\tparticles\t" << cell.GetParticleCount() << '\n';
 
-    file << "\t\ttemperature\t" << moments.temperature << endl;
+    file << "\t\ttemperature\t" << moments.temperature << '\n';
 
-    file << "\t\tL\t" << cell.GetCharacteristicLength() << endl;
+    file << "\t\tL\t" << cell.GetCharacteristicLength() << '\n';
 
-    file << "\tendcell" << endl;
+    file << "\tendcell" << '\n';
 
   }
 
-  file.flush();
+  file.close();
   return file.good();
 }
 
