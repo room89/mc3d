@@ -20,6 +20,13 @@ CollisionStats CollisionModel::ApplyWithStats(
     std::vector<Particle>& particles, Point velocity, double L, double Kn_l,
     double dt, utils::RandomStream& random,
     const CollisionParameters& parameters) {
+  return ApplyWithSpeedBound(particles, velocity, L, Kn_l, dt, random, parameters, -1);
+}
+
+CollisionStats CollisionModel::ApplyWithSpeedBound(
+    std::vector<Particle>& particles, Point velocity, double L, double Kn_l,
+    double dt, utils::RandomStream& random, const CollisionParameters& parameters,
+    double max_speed_squared) {
   parameters.Validate();
   CollisionStats stats;
   if (particles.size() < 2 || dt <= 0 || parameters.kind == CollisionKind::None)
@@ -27,13 +34,15 @@ CollisionStats CollisionModel::ApplyWithStats(
 
   // Bound every relative speed by twice the largest peculiar speed. A thermal
   // mean is not an upper bound and causes population-dependent missed events.
-  double max_speed_squared = 0;
   auto speed_squared = [velocity](const Point& v) {
     const Point c = v - velocity;
     return c * c;
   };
-  for (const auto& p : particles)
-    max_speed_squared = std::max(max_speed_squared, speed_squared(p.velocity));
+  if (max_speed_squared < 0) {
+    max_speed_squared = 0;
+    for (const auto& p : particles)
+      max_speed_squared = std::max(max_speed_squared, speed_squared(p.velocity));
+  }
   const auto rate = parameters.PrepareRate();
   double majorant_rate = rate(2 * std::sqrt(max_speed_squared));
   if (max_speed_squared == 0 && majorant_rate == 0) return stats;

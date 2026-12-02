@@ -81,6 +81,7 @@ class CellCluster {
   void CleanInnerParticles();
 
  private:
+  StepResult AdvanceTimeStep(bool reuse_speed_bound);
   void CalculateCellTimeSteps();
   struct OutgoingSource {
     std::vector<Particle>* particles;

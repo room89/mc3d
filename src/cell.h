@@ -57,10 +57,11 @@ class Cell {
   // Only after CalculateDt(), with unchanged particles and stored moments.
   // Setting the common dt is allowed; no cache is retained across steps.
   void CalculateWithPreparedMoments();
-  void CollisionsWithPreparedMoments();
+  void CollisionsWithPreparedMoments(double max_speed_squared = -1);
+  double prepared_max_speed_squared_ = -1;
   void AdvanceParticles();
   void RefreshMoments();
-  long double SumSquaredPeculiarSpeeds(Point mean) const;
+  long double SumSquaredPeculiarSpeeds(Point mean, double* maximum = nullptr) const;
   double FrequencyFromPeculiarSpeedSum(long double sum) const;
   bool ContainsPosition(const Point& position) const {
     return position.x >= apex.x && position.x < apex.x + lx &&
