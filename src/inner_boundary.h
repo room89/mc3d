@@ -11,7 +11,7 @@
 namespace mc3d {
 class InnerBoundary {
  private:
-  std::vector<std::reference_wrapper<Polygon>> poligon_ptrs;
+  bool has_polygon_ = false;
   double Tw;
   static constexpr double kEpsilon = 0.00001;
   Geometry* geometry_ = nullptr;  // Non-owning; geometry outlives the boundary.
@@ -27,7 +27,7 @@ class InnerBoundary {
   void SetGeometry(Geometry& geometry);
   void ClearGeometry() {
     geometry_ = nullptr;
-    poligon_ptrs.clear();
+    has_polygon_ = false;
   }
   void SetWallTemperature(double temperature);
   Geometry* GetGeometryPtr();

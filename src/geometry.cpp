@@ -380,6 +380,13 @@ bool Geometry::WriteSurfaceSnapshot(const std::string& path, double time) const 
   return bool(file);
 }
 
+void Geometry::PrepareCellBoundaries() {
+  if (cell_boundaries_prepared_) return;
+  FixPolygons();
+  PrepareQueries();
+  cell_boundaries_prepared_ = true;
+}
+
 void Geometry::PrepareQueries() {
   const bool supported = supported_volume_;
   InvalidateQueries();
