@@ -178,6 +178,14 @@ bool SnapshotWriter::WriteBinarySnapshot(std::ofstream& file) {
     return false;
   }
 
+  // Append each field's existing wire representation, without struct padding.
+  constexpr std::size_t record_bytes = 9 * sizeof(double) + sizeof(std::uint32_t);
+  std::string buffer;
+  buffer.reserve(std::min<std::size_t>(record_count, kSnapshotBufferSize / record_bytes + 1) * record_bytes);
+  auto append = [&](const auto& value) {
+    buffer.append(reinterpret_cast<const char*>(&value), sizeof(value));
+  };
+
   for (auto& cell : cluster_.cells) {
     cell.ValidateGasPopulation();
     const auto center = cell.GetCenter();
@@ -192,25 +200,25 @@ bool SnapshotWriter::WriteBinarySnapshot(std::ofstream& file) {
     const double temperature = moments.temperature;
     const double energy = moments.energy;
 
-    file.write(reinterpret_cast<const char*>(&center.x), sizeof(center.x));
-    file.write(reinterpret_cast<const char*>(&center.y), sizeof(center.y));
-    file.write(reinterpret_cast<const char*>(&center.z), sizeof(center.z));
-    file.write(reinterpret_cast<const char*>(&particle_count),
-               sizeof(particle_count));
-    file.write(reinterpret_cast<const char*>(&density_value),
-               sizeof(density_value));
-    file.write(reinterpret_cast<const char*>(&temperature),
-               sizeof(temperature));
-    file.write(reinterpret_cast<const char*>(&velocity.x), sizeof(velocity.x));
-    file.write(reinterpret_cast<const char*>(&velocity.y), sizeof(velocity.y));
-    file.write(reinterpret_cast<const char*>(&velocity.z), sizeof(velocity.z));
-    file.write(reinterpret_cast<const char*>(&energy), sizeof(energy));
+    append(center.x);
+    append(center.y);
+    append(center.z);
+    append(particle_count);
+    append(density_value);
+    append(temperature);
+    append(velocity.x);
+    append(velocity.y);
+    append(velocity.z);
+    append(energy);
 
-    if (!file) {
-      return false;
+    if (buffer.size() >= kSnapshotBufferSize) {
+      file.write(buffer.data(), static_cast<std::streamsize>(buffer.size()));
+      if (!file) return false;
+      buffer.clear();
     }
   }
 
+  file.write(buffer.data(), static_cast<std::streamsize>(buffer.size()));
   file.flush();
   return file.good();
 }
