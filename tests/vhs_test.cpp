@@ -71,6 +71,26 @@ TEST(VhsTest, LimitsAndValidation) {
       EXPECT_EQ(a.Engine()(), b.Engine()());
     }
 }
+TEST(VhsTest, PreparedRateTracksGasParameters) {
+  auto par = Params(.75);
+  const auto original = par.PrepareRate();
+  const double g = 2.5;
+  for (const double omega : {.75, .9, 1., .5, .75}) {
+    par.omega = omega;
+    for (const double unit : {300., 150., 600.}) {
+      par.temperature_unit = unit;
+      const double theta = par.reference_temperature / unit;
+      const double power = 2 - 2 * omega;
+      const double moment = std::pow(4 * theta, power / 2) *
+                            std::tgamma((power + 3) / 2) / std::tgamma(1.5);
+      const double expected = std::sqrt(2.) * std::sqrt(8 * theta / std::acos(-1.)) /
+                              moment * std::pow(g, power);
+      EXPECT_NEAR(par.Rate(g), expected, 1e-14 * expected);
+    }
+  }
+  EXPECT_DOUBLE_EQ(original(g), Params(.75).Rate(g));
+}
+
 TEST(VhsTest, MaxwellFrequencyAndEquilibrium) {
   for (double w : {.5, .75, 1.})
     for (int n : {2, 5, 32, 128})
