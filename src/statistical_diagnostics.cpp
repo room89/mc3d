@@ -244,10 +244,10 @@ void StatisticalDiagnostics::Write() {
         s << '\n';
       }
       AtomicWrite("surface_statistics_" + std::to_string(k) + ".csv", s.str());
-      // Dynamic walls can still refresh surface output after the window closes.
-      if (complete) std::vector<WindowMoments>().swap(w.cells);
       w.written_elapsed = w.elapsed;
       w.written_complete = complete;
+      // Dynamic walls can still refresh surface output after the window closes.
+      if (changed && complete) std::vector<WindowMoments>().swap(w.cells);
     }
   if (balance_) {
     auto quantity = [&](const ConservedQuantity& x) {
