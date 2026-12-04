@@ -34,6 +34,7 @@ class StatisticalDiagnostics {
   std::int64_t count_residual_ = 0;
   std::vector<Window> windows_;
   ConservedQuantity Inventory() const;
+  ConservedQuantity ParallelInventory() const;
   double WallEnergy() const;
 };
 }  // namespace mc3d
