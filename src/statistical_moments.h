@@ -10,14 +10,18 @@ struct ConservedQuantity {
   std::int64_t count = 0;
   Point momentum{0, 0, 0};
   double energy = 0, absolute_momentum = 0;
-  void Add(Point v) {
-    const double e = .5 * (v * v);
-    if (!std::isfinite(e))
+  static double CheckedSquaredSpeed(Point v) {
+    const double squared = v * v;
+    if (!std::isfinite(squared))
       throw std::runtime_error("Nonfinite particle energy in balance");
+    return squared;
+  }
+  void Add(Point v) {
+    const double squared = CheckedSquaredSpeed(v);
     ++count;
     momentum += v;
-    energy += e;
-    absolute_momentum += v.Mod();
+    energy += .5 * squared;
+    absolute_momentum += std::sqrt(squared);
   }
   ConservedQuantity& operator+=(const ConservedQuantity& b) {
     count += b.count;
