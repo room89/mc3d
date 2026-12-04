@@ -24,8 +24,11 @@ ConservedQuantity StatisticalDiagnostics::Inventory() const {
   if (cluster_.cells.size() >= 256 && cluster_.thread_pool_.GetThreadCount() >= 2)
     return ParallelInventory();
   ConservedQuantity result;
-  for (const auto& cell : cluster_.cells)
-    for (const auto& p : cell.particles) result.Add(p.velocity);
+  for (const auto& cell : cluster_.cells) {
+    auto running = result;
+    for (const auto& p : cell.particles) running.Add(p.velocity);
+    result = running;
+  }
   return result;
 }
 
