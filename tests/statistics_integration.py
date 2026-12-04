@@ -63,6 +63,19 @@ with tempfile.TemporaryDirectory(prefix='mc3d-statistics-') as temporary:
         for f in off.iterdir():
             if f.suffix in ('.dat','.net','.csv'):
                 assert f.read_bytes()==(out/f.name).read_bytes(),(name,f.name)
+    # At zero steps both worker counts observe exactly the same particle order.
+    source = json.loads((repo/'configs/checks/statistics_closed.json').read_text())
+    source.update(cells_x=16, cells_y=8, cells_z=4, end_time=0,
+                  statistics_enabled=False, statistics_windows=[])
+    inventories = []
+    for workers in (1, 4):
+        config = root/f'inventory-{workers}.json'
+        config.write_text(json.dumps(source | {'thread_pool_size': workers}))
+        out = root/f'inventory-{workers}'
+        subprocess.run([binary, '--config', config, '--output-dir', out],
+                       check=True, capture_output=True)
+        inventories.append((out/'conservation_summary.json').read_bytes())
+    assert inventories[0] == inventories[1]
     # Output cadence must not change any accumulated moment, balance or final state.
     # Include overlapping windows and output-time temperatures of a dynamic wall.
     for model in ('closed', 'dynamic_wall'):

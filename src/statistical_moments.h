@@ -10,10 +10,14 @@ struct ConservedQuantity {
   std::int64_t count = 0;
   Point momentum{0, 0, 0};
   double energy = 0, absolute_momentum = 0;
-  void Add(Point v) {
-    const double e = .5 * (v * v);
-    if (!std::isfinite(e))
+  static double CheckedEnergy(Point v) {
+    const double energy = .5 * (v * v);
+    if (!std::isfinite(energy))
       throw std::runtime_error("Nonfinite particle energy in balance");
+    return energy;
+  }
+  void Add(Point v) {
+    const double e = CheckedEnergy(v);
     ++count;
     momentum += v;
     energy += e;

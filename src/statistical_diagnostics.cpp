@@ -21,9 +21,38 @@ void Vector(std::ostream& out, Point p) {
 }
 }  // namespace
 ConservedQuantity StatisticalDiagnostics::Inventory() const {
+  if (cluster_.cells.size() >= 256 && cluster_.thread_pool_.GetThreadCount() >= 2)
+    return ParallelInventory();
   ConservedQuantity result;
-  for (const auto& cell : cluster_.cells)
-    for (const auto& p : cell.particles) result.Add(p.velocity);
+  for (const auto& cell : cluster_.cells) {
+    auto running = result;
+    for (const auto& p : cell.particles) running.Add(p.velocity);
+    result = running;
+  }
+  return result;
+}
+
+ConservedQuantity StatisticalDiagnostics::ParallelInventory() const {
+  ConservedQuantity result;
+  // Split independent quantities so each sum retains its particle order.
+  auto energy = cluster_.thread_pool_.Execute([&] {
+    ConservedQuantity local;
+    for (const auto& cell : cluster_.cells) {
+      for (const auto& p : cell.particles) {
+        local.energy += ConservedQuantity::CheckedEnergy(p.velocity);
+        local.absolute_momentum += p.velocity.Mod();
+      }
+    }
+    result.energy = local.energy;
+    result.absolute_momentum = local.absolute_momentum;
+  });
+  Point momentum{0, 0, 0};
+  for (const auto& cell : cluster_.cells) {
+    result.count += cell.particles.size();
+    for (const auto& p : cell.particles) momentum += p.velocity;
+  }
+  energy.get();
+  result.momentum = momentum;
   return result;
 }
 double StatisticalDiagnostics::WallEnergy() const {
