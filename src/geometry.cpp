@@ -9,6 +9,11 @@
 #include <vector>
 
 namespace mc3d {
+namespace {
+const std::array<Point, 3> parity_directions{{
+    {1, 0.371, 0.529}, {0.271, 1, 0.419}, {0.379, 0.233, 1}}};
+}  // namespace
+
 Geometry::QueryTriangle Geometry::PrepareTriangle(const Polygon& polygon) {
   const Point e1 = polygon.GetP2() - polygon.GetP1();
   const Point e2 = polygon.GetP3() - polygon.GetP1();
@@ -25,11 +30,24 @@ std::optional<double> Geometry::RayTriangle(std::size_t index, Point start,
 
 std::optional<double> Geometry::IntersectTriangle(const QueryTriangle& triangle,
     Point start, Point direction, double direction_length) {
+  return IntersectPrepared(triangle, start, direction,
+                           PrepareRay(triangle, direction, direction_length));
+}
+
+Geometry::RayFactors Geometry::PrepareRay(const QueryTriangle& triangle,
+                                          Point direction, double direction_length) {
   const Point p = direction.Cross(triangle.e2);
   const double det = triangle.e1 * p;
   if (std::abs(det) <= triangle.determinant_scale * direction_length)
-    return std::nullopt;
-  const double inverse_det = 1.0 / det;
+    return {p, std::nullopt};
+  return {p, 1.0 / det};
+}
+
+std::optional<double> Geometry::IntersectPrepared(const QueryTriangle& triangle,
+    Point start, Point direction, const RayFactors& factors) {
+  if (!factors.inverse_det) return std::nullopt;
+  const double inverse_det = *factors.inverse_det;
+  const Point& p = factors.cross;
   Point from_vertex = start - triangle.origin;
   const double u = (from_vertex * p) * inverse_det;
   if (u < -1e-10 || u > 1.0 + 1e-10) return std::nullopt;
@@ -194,8 +212,7 @@ bool Geometry::IsInnerPoint(Point test_point) const {
       test_point.z < lower.z - margin || test_point.z > upper.z + margin) return false;
   // A parity test works for closed concave meshes as well as convex bodies.
   // Three non-axis-aligned rays avoid most edge and vertex degeneracies.
-  const std::array<Point, 3> directions{
-      {Point(1, 0.371, 0.529), Point(0.271, 1, 0.419), Point(0.379, 0.233, 1)}};
+
   const double tolerance =
       std::max(SurfaceTolerance(),
                16 * std::numeric_limits<double>::epsilon() *
@@ -206,11 +223,14 @@ bool Geometry::IsInnerPoint(Point test_point) const {
   // Queries do not recurse; each worker can safely reuse its own scratch storage.
   thread_local std::vector<double> distances;
   distances.reserve(poligons.size());
-  for (const Point& direction : directions) {
+  for (std::size_t ray = 0; ray < parity_directions.size(); ++ray) {
+    const Point direction = parity_directions[ray];
     distances.clear();
     const double direction_length = direction.Mod();
     for (std::size_t i = 0; i < poligons.size(); ++i) {
-      const auto fraction = RayTriangle(i, test_point, direction, direction_length);
+      const auto fraction = parity_rays_[ray].empty()
+          ? RayTriangle(i, test_point, direction, direction_length)
+          : IntersectPrepared(query_triangles_[i], test_point, direction, parity_rays_[ray][i]);
       if (!fraction) continue;
       if (std::abs(*fraction) * direction_length <= tolerance) return false;
       if (*fraction > 0) distances.push_back(*fraction);
@@ -396,7 +416,18 @@ void Geometry::PrepareQueries() {
   std::vector<QueryTriangle> triangles;
   triangles.reserve(poligons.size());
   for (const auto& polygon : poligons) triangles.push_back(PrepareTriangle(*polygon));
+  decltype(parity_rays_) rays;
+  if (triangles.size() >= 4) {
+    for (std::size_t ray = 0; ray < rays.size(); ++ray) {
+      const auto direction = parity_directions[ray];
+      const double length = direction.Mod();
+      rays[ray].reserve(triangles.size());
+      for (const auto& triangle : triangles)
+        rays[ray].push_back(PrepareRay(triangle, direction, length));
+    }
+  }
   query_triangles_.swap(triangles);
+  parity_rays_.swap(rays);
 }
 
 std::pair<Point, Point> Geometry::Bounds() const {

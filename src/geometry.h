@@ -7,6 +7,7 @@
 
 #pragma once
 
+#include <array>
 #include <cstddef>
 #include <deque>
 #include <fstream>
@@ -41,6 +42,7 @@ class Geometry {
     query_bounds_.reset();
     query_tolerance_.reset();
     query_triangles_.clear();
+    for (auto& rays : parity_rays_) rays.clear();
   }
 
  private:
@@ -56,7 +58,16 @@ class Geometry {
                                     Point direction, double direction_length) const;
   static std::optional<double> IntersectTriangle(const QueryTriangle& triangle,
       Point start, Point direction, double direction_length);
+  struct RayFactors {
+    Point cross;
+    std::optional<double> inverse_det;
+  };
+  static RayFactors PrepareRay(const QueryTriangle& triangle, Point direction,
+                               double direction_length);
+  static std::optional<double> IntersectPrepared(const QueryTriangle& triangle,
+      Point start, Point direction, const RayFactors& factors);
   std::vector<QueryTriangle> query_triangles_;
+  std::array<std::vector<RayFactors>, 3> parity_rays_;
   std::optional<std::pair<Point, Point>> query_bounds_;
   std::optional<double> query_tolerance_;
   double thermal_particle_weight_ = 0;
