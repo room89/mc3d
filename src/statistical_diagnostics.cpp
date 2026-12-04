@@ -33,9 +33,8 @@ ConservedQuantity StatisticalDiagnostics::Inventory() const {
     ConservedQuantity local;
     for (const auto& cell : cluster_.cells) {
       for (const auto& p : cell.particles) {
-        const double squared = ConservedQuantity::CheckedSquaredSpeed(p.velocity);
-        local.energy += .5 * squared;
-        local.absolute_momentum += std::sqrt(squared);
+        local.energy += ConservedQuantity::CheckedEnergy(p.velocity);
+        local.absolute_momentum += p.velocity.Mod();
       }
     }
     result.energy = local.energy;
