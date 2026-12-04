@@ -361,8 +361,17 @@ double Cell::CalculateDt() {
     const double power = collision_parameters.kind == CollisionKind::HS
                              ? 1
                              : 2 - 2 * collision_parameters.omega;
+    // Gas parameters can change between cells and between steps.
+    struct GammaCache {
+      double power = std::numeric_limits<double>::quiet_NaN();
+      double value = 0;
+    };
+    static thread_local GammaCache gamma;
+    if (power != gamma.power)
+      gamma = {power, std::tgamma((power + 3) / 2)};
+    static const double gamma_three_halves = std::tgamma(1.5);
     const double moment = std::pow(4 * local_temperature, power / 2) *
-                          std::tgamma((power + 3) / 2) / std::tgamma(1.5);
+                          gamma.value / gamma_three_halves;
     const double rate = particles.size() * collision_parameters.Rate(1) *
                         moment /
                         (std::sqrt(2.) * L * Kn * reference_particle_count_ *
