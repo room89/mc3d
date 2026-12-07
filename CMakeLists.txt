@@ -19,6 +19,7 @@ add_library(mc3d_core STATIC
   src/cellnet.cpp
   src/config.cpp
   src/run_manifest.cpp
+  src/file_sha256.cpp
   src/exception.cpp
   src/free_boundary.cpp
   src/geometry.cpp
@@ -44,6 +45,15 @@ target_include_directories(mc3d_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 set(THREADS_PREFER_PTHREAD_FLAG ON)
 find_package(Threads REQUIRED)
 target_link_libraries(mc3d_core PUBLIC Threads::Threads)
+if(APPLE)
+  target_compile_definitions(mc3d_core PRIVATE MC3D_COMMONCRYPTO_SHA256)
+else()
+  find_package(OpenSSL 1.1 QUIET COMPONENTS Crypto)
+  if(OpenSSL_FOUND)
+    target_compile_definitions(mc3d_core PRIVATE MC3D_OPENSSL_SHA256)
+    target_link_libraries(mc3d_core PRIVATE OpenSSL::Crypto)
+  endif()
+endif()
 add_custom_target(mc3d_build_revision
   COMMAND ${CMAKE_COMMAND} -DSOURCE_DIR=${CMAKE_SOURCE_DIR} -DBINARY_DIR=${CMAKE_BINARY_DIR}
     -P ${CMAKE_SOURCE_DIR}/tools/write_build_revision.cmake

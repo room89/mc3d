@@ -5,6 +5,7 @@
 
 #include "../third_party/picosha2.h"
 #include "build_info.h"
+#include "file_sha256.h"
 #include "utils/utils.hpp"
 #ifdef __APPLE__
 #include <mach-o/dyld.h>
@@ -13,17 +14,6 @@ namespace mc3d {
 namespace fs = std::filesystem;
 using Json = nlohmann::json;
 namespace {
-std::string Hash(const fs::path& path) {
-  std::ifstream in(path, std::ios::binary);
-  if (!in) throw std::runtime_error("Cannot hash " + path.string());
-  picosha2::hash256_one_by_one hasher;
-  char buf[65536];
-  while (in.read(buf, sizeof(buf)) || in.gcount())
-    hasher.process(buf, buf + in.gcount());
-  if (!in.eof()) throw std::runtime_error("Cannot read " + path.string());
-  hasher.finish();
-  return picosha2::get_hash_hex_string(hasher);
-}
 void CheckUnits(const Json& units, const SimulationConfig& c) {
   if (units.at("schema_version") != 1)
     throw std::runtime_error("Unsupported units schema");
@@ -204,7 +194,7 @@ RunManifest::RunManifest(SimulationConfig& c, int argc, char** argv) {
         {"release_flags", MC3D_RELEASE_FLAGS},
         {"debug_flags", MC3D_DEBUG_FLAGS}}},
       {"executable", Executable()},
-      {"binary_sha256", Hash(Executable())},
+      {"binary_sha256", FileSha256(Executable())},
       {"working_directory", original_cwd_.string()},
       {"output_directory", output_.string()},
       {"argv", Json::array()},
@@ -220,7 +210,7 @@ RunManifest::RunManifest(SimulationConfig& c, int argc, char** argv) {
         {{"role", role},
          {"original", fs::absolute(source).string()},
          {"path", fs::relative(destination, directory_).string()},
-         {"sha256", Hash(destination)}});
+         {"sha256", FileSha256(destination)}});
     return destination.string();
   };
   Save();
@@ -292,7 +282,7 @@ void RunManifest::CellGeometry(const CellVolumeSummary& summary) {
                             {"gas_volume", summary.gas},
                             {"solid_volume", summary.solid},
                             {"file", "cell_geometry.csv"},
-                            {"sha256", Hash(output_ / "cell_geometry.csv")}};
+                            {"sha256", FileSha256(output_ / "cell_geometry.csv")}};
   Save();
 }
 void RunManifest::GeometryHash(const Geometry& geometry) {
@@ -345,7 +335,7 @@ void RunManifest::Finish(const std::string& status, const std::string& error) {
       continue;
     data_["outputs"].push_back(
         {{"path", name},
-         {"sha256", Hash(path)},
+         {"sha256", FileSha256(path)},
          {"kind", name == "time.dat" ? "timing" : "physical"}});
   }
   Save();
