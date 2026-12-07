@@ -77,6 +77,7 @@ if(BUILD_TESTING)
   FetchContent_MakeAvailable(googletest)
 
   add_executable(mc3d_tests
+    tests/buffered_csv_test.cpp
     tests/statistical_moments_test.cpp
     tests/geometry_queries_test.cpp
     tests/random_test.cpp

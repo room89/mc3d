@@ -1,4 +1,5 @@
 #include "statistical_diagnostics.h"
+#include "buffered_csv.h"
 
 #include <filesystem>
 #include <iomanip>
@@ -16,7 +17,8 @@ void AtomicWrite(const std::string& path, const std::string& text) {
   out << text;
   Publish(out, path);
 }
-void Vector(std::ostream& out, Point p) {
+template <class Output>
+void Vector(Output& out, Point p) {
   out << ';' << p.x << ';' << p.y << ';' << p.z;
 }
 }  // namespace
@@ -234,9 +236,9 @@ void StatisticalDiagnostics::Write() {
       if (!changed && !dynamic) continue;
       if (changed) {
         const auto path = "cell_statistics_" + std::to_string(k) + ".csv";
-        std::ofstream f(path + ".tmp");
-        if (!f) throw std::runtime_error("Cannot write statistics: " + path);
-        f << std::setprecision(17);
+        std::ofstream output(path + ".tmp");
+        if (!output) throw std::runtime_error("Cannot write statistics: " + path);
+        BufferedCsv f(output);
         f << "window;start;end;observed_time;complete;cell;status;Vgas;A0;"
              "origin_"
              "x;origin_y;origin_z;A1x;A1y;A1z;A2xx;A2xy;A2xz;A2yy;A2yz;A2zz;"
@@ -274,7 +276,8 @@ void StatisticalDiagnostics::Write() {
             f << ";;;;;;;;;;;;;";
           f << '\n';
         }
-        Publish(f, path);
+        f.Flush();
+        Publish(output, path);
       }
       const auto surface_path = "surface_statistics_" + std::to_string(k) + ".csv";
       std::ofstream s(surface_path + ".tmp");
