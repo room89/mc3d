@@ -30,8 +30,14 @@ and the full PHYSICS_PLAN.md scope remain in force.
   gradient thickness and numerical convergence remain open.
 - The reduced-time-step E run has 1024 verified windows and a complete
   conservation ledger. Its width and density profile are close to C160 at this
-  exposure. The outlet threshold remains exceeded. Finish the domain contrast
-  with F and use independent runs to assess the remaining statistical spread.
+  exposure. The length contrast with F also reached 1024 windows. The per-window
+  outlet threshold remains exceeded, and its exceedance count depends on the
+  position and width of the outlet strip.
+- Three complete runs at each axial resolution now share one MC3D build.
+  The density profile comparison and the independent SPARTA comparison are
+  recorded in the [matrix report](ALSMEYER_MATRIX_RESULTS.md). The gradient
+  thickness remains below the experimental Figure 2 range for both solvers.
+  The long transverse-domain contrast with G remains open.
 
 ## Required next decisions and evidence
 

@@ -336,6 +336,27 @@ SPARTA. В этих координатах среднеквадратичная 
 на двух разрешениях. В ансамблях меняются и сборки, и seed, поэтому
 численная сходимость по этим данным остаётся открытой.
 
+### Матрица A400/C160 на одной сборке
+
+На `585a6a6` проверены по три прогона для каждой сетки, по 1024 окна
+на прогон. При переходе с 400 на 800 ячеек средняя ширина 10–90%
+уменьшилась на 0,456% при сумме описательных полуширин 0,691%.
+Оба исходных порога для плотности выполнены во всех 201 узлах при
+учёте разброса между прогонами.
+
+На 45 точках рис. 3 с фиксированным масштабом RMS отклонения от
+эксперимента составил 0,934% от перепада плотности для MC3D и 0,965%
+для SPARTA. RMS разницы между решателями на этих точках составил 0,044%.
+На общей сетке из 201 узла разница средних полей укладывается в сумму
+описательных полуширин в 196 узлах, а с учётом наблюдаемой разницы
+между сетками MC3D — в 197. Разница между сетками служит мерой
+чувствительности к разрешению.
+
+Верхние границы интервалов градиентной толщины на 800 ячейках
+составили 3,777 и 3,792 мм для двух ширин аппроксимации. Обе ниже
+границы 3,877 мм по рис. 2. Прогон G с увеличенным поперечным сечением
+проверяет влияние размера области. Приёмка стадии 9б остаётся открытой.
+
 ## Исходные результаты
 
 Пути указаны относительно локального каталога `output/`. SHA-256 идентифицирует файлы, использованные для отчёта.
@@ -389,6 +410,8 @@ SPARTA. В этих координатах среднеквадратичная 
 - `alsmeyer-C-population320/EF-C160-long-1024-inputs/long-C160-SPARTA-three-seed-figure3-fixed-scale-v1.json` — `357c68bbcbb5e9934df6ddf61fe1e16549dc49a4bb7acd0f6c2dc425f05a448b`
 - `alsmeyer-C-population320/EF-C160-long-1024-inputs/long-C160-three-seed-outlet-diagnostic-v1.json` — `4c69a9450e38f8fea28ae704a97a8a203849c0a29db67706452ea1b52de5865b`
 - `alsmeyer-C-population320/EF-C160-long-1024-inputs/long-A400-C160-grid-ensemble-v1.json` — `5a17f9f966858c24e9016982e200cd142e3aaa4ff21e59e4f7d9c4a63fac8296`
+- `alsmeyer-C-population320/EF-C160-long-1024-inputs/long-A400-C160-same-build-585a6a6-v1.json` — `b238fc954baab377aefea0f70ec604ec2f1b13c287ab5bcb7e8e7b31277c451a`
+- `alsmeyer-C-population320/EF-C160-long-1024-inputs/long-C160-SPARTA-experiment-same-build-585a6a6-v1.json` — `ef465bf023abef9f37aba77016d918c81652881a934313e558d2bb78dd95b7cc`
 - `validation-recovery-3zukz_aj/shock-grid-long-1024/A-30001/prepared-master-585a6a6/conservation-verification.json` — `41103a1467911dbf2428171ce30d3644d1f8fc91d1339916f3c0b21a3e70652c`
 - `validation-recovery-3zukz_aj/shock-grid-long-1024/A-30002/prepared-master-585a6a6/conservation-verification.json` — `c857ae1d1d38eacaba254ad1e8044814a0c774ff5216e6d6ef78c244a85062e4`
 - `validation-recovery-3zukz_aj/shock-grid-long-1024/C-30003/prepared-master-585a6a6/conservation-verification.json` — `e7718b9deea15611d6a57de4d260d4cdb47d808755c826f21391d89fe00c129e`
