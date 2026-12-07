@@ -79,3 +79,51 @@ jobs:
           ctest --test-dir build --output-on-failure
           --repeat until-fail:3
           -R '^(StatisticalMomentsTest|CellVolumeTest|VhsTest|LowPopulationCellTest|CollisionFrequencyTest|HsScatteringTest|BodyCollisionTest|BodyReviewRegressionTest|CellClusterIntegrationTest)\.|^StatisticsIntegration$'
+
+      - name: Measure file SHA-256 on a solver snapshot
+        if: matrix.build_type == 'Release'
+        run: |
+          set -eu
+          rg -q -- '-DMC3D_OPENSSL_SHA256' build/build.ninja
+          cat > /tmp/hashprobe.cpp <<'CPP'
+          #include "file_sha256.h"
+          #include <chrono>
+          #include <iostream>
+          int main(int argc, char** argv) {
+            auto start = std::chrono::steady_clock::now();
+            auto hash = mc3d::FileSha256(argv[1]);
+            std::cout << hash << " " << std::chrono::duration<double, std::milli>(
+                std::chrono::steady_clock::now()-start).count() << "\n";
+          }
+          CPP
+          cat > /tmp/hashwriter.cpp <<'CPP'
+          #include "simulation_runner.h"
+          #include <chrono>
+          #include <iostream>
+          int main(int argc,char** argv){
+           mc3d::CellCluster c(1,123); c.SetSize(2,1,.5);c.SetApex({-1,-.5,-.25});
+           c.Initialize(96,64,24,589824,.1,.4,std::make_unique<mc3d::Geometry>(),0,0,1);
+           mc3d::SnapshotWriter writer(c);writer.SetBinaryOutput(true);
+           auto start=std::chrono::steady_clock::now();if(!writer.WriteFile(argv[1]))return 1;
+           std::cout<<"writer_ms "<<std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count()<<'\n';
+          }
+          CPP
+          repo=$PWD
+          cd "$(mktemp -d)"
+          g++-14 -O3 -std=c++23 -I"$repo/src" /tmp/hashwriter.cpp "$repo/build/libmc3d_core.a" -lcrypto -pthread -o writer
+          ./writer large.bin >writer.log 2>&1
+          g++-14 -O3 -std=c++23 -I"$repo/src" /tmp/hashprobe.cpp "$repo/src/file_sha256.cpp" -o portable
+          g++-14 -O3 -std=c++23 -I"$repo/src" /tmp/hashprobe.cpp "$repo/build/libmc3d_core.a" -lcrypto -o native
+          python3 - <<'PYBENCH'
+          from pathlib import Path
+          import subprocess, hashlib, statistics
+          file = Path("large.bin")
+          oracle = hashlib.sha256(file.read_bytes()).hexdigest()
+          t = [[], []]
+          for i in range(8):
+              for j in ([1,0] if i%2 else [0,1]):
+                  h, ms = subprocess.check_output([["./portable", "./native"][j], file], text=True).split()
+                  assert h == oracle
+                  if i: t[j].append(float(ms))
+          print("SHA256_MEASURE", file.stat().st_size, oracle, [statistics.median(v) for v in t])
+          PYBENCH
