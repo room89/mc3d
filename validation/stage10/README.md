@@ -242,6 +242,16 @@ SPARTA достиг 2,730% по плотности и 9,886% по темпера
 SPARTA на 0,107%, теплоотдача выше на 0,105%. Сопоставление
 охватывает один seed. Финальное окно `t=0,7–1,0` ещё рассчитывается.
 
+В SPARTA отдельно сопоставлены равные интервалы `t=0,6–0,7` и
+`t=0,7–0,8` на одних и тех же 61 646 полностью газовых ячейках.
+Все значения ниже нормированы на набегающую температуру. При расширении
+области для seed `123` RMS температурной разницы составил 12,87% и
+13,13% по всем общим ячейкам, 20,04% и 20,61% в следе за клином. Для
+трёх seed в базовой области RMS стандартного отклонения между прогонами
+составил 7,01% и 7,03% по общим ячейкам, 10,32% и 10,36% в следе.
+Это сравнение охватывает один прогон в широкой области. Для оценки
+разброса в широкой области нужны ещё два seed.
+
 Повтор базового клина на `585a6a6` использует те же входные файлы и
 seed `123`, что и архивный прогон на `32cc731`. На интервале
 `t=0,05–0,2` сопротивление и теплоотдача на новой сборке выше на
@@ -315,6 +325,7 @@ seed `123`, что и архивный прогон на `32cc731`. На инт�
 | `vhs-wide-three-seed-late-window-cross-build-fields-and-loads-v1.json` | `de8cd7ddd4138e51860aa68d79f0548c0970704a9e17d8b9f1be7936bb4d42bb` |
 | `sparta-vhs-fields-v1/wide-domain-reference-inputs/sparta-domain-effect-window-040-050-v1.json` | `938e810d31fb55064a34f3fc5f97e735f07339e66bdb0a84dc8fec2553ec2c04` |
 | `sparta-vhs-fields-v1/vhs-matched-wide-sparta-first-closed-v1.json` | `cb133d670b62f7198c227fe51d5066c68f2be3a60658d539f45dd514b02f8f5d` |
+| `sparta-vhs-fields-v1/vhs-sparta-only-domain-equal-exposures-06-08-v1.json` | `e92c50a61daf98c1be12be95c5154b237c5d10b6e90a0fbef3861db2601e1670` |
 | `vhs-wedge-123-master-585a6a6-matched-startup-loads-through-020-v1.json` | `b2a24a6119ee3aa44373fc226a3f07c6a492afe71ac43d03cce8842002685149` |
 | `vhs-wedge-123-master-585a6a6-master-585a6a6-verification.json` | `82fe761d1fb69135253ace443202491ddb3af654fe4bcf331e8ab4b106f31ac4` |
 | `sparta-vhs-fields-v1/vhs-wedge-123-master-585a6a6-matched-fields-070-100-v1.json` | `07d405ab7b4ecf3a79a1e7017fc585866efdec889dc4d01b4f8b9f57e5c011bf` |
