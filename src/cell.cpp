@@ -165,8 +165,12 @@ void Cell::Sort() {
   auto first_outside =
       std::partition(particles.begin(), particles.end(), inside);
 
-  for (auto it = first_outside; it != particles.end(); ++it) {
-    particle_buffer.push_back(std::move(*it));
+  // Most cells lose only a few particles. Copy longer contiguous runs in bulk.
+  if (particles.end() - first_outside >= 16) {
+    particle_buffer.insert(particle_buffer.end(), first_outside, particles.end());
+  } else {
+    for (auto it = first_outside; it != particles.end(); ++it)
+      particle_buffer.push_back(std::move(*it));
   }
 
   particles.erase(first_outside, particles.end());

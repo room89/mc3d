@@ -1239,6 +1239,32 @@ void CompareGatherState(mc3d::CellCluster& actual, mc3d::CellCluster& expected) 
 }
 }
 
+TEST(CellClusterGatherTest, SortAppendsSmallAndLargeExitGroupsInPartitionOrder) {
+  for (int exits : {0, 1, 15, 16, 17, 100}) {
+    SCOPED_TRACE(exits);
+    mc3d::Cell cell(123, 0);
+    cell.SetApex({0, 0, 0});
+    cell.SetSize(1, 1, 1);
+    auto& particles = GatherAccess::MutableParticles(cell);
+    for (int i = 0; i < 2 * exits + 1; ++i)
+      particles.emplace_back(i % 2 ? 1.0 : 0.5, 0.5, 0.5, i, 0, 0);
+    cell.GetBuffer().emplace_back(-1, 0, 0, -1, 0, 0);
+
+    auto expected = particles;
+    const auto first = std::partition(expected.begin(), expected.end(),
+        [](const auto& p) { return p.position.x < 1; });
+    auto outgoing = cell.GetBuffer();
+    outgoing.insert(outgoing.end(), first, expected.end());
+    expected.erase(first, expected.end());
+
+    cell.Sort();
+    ASSERT_EQ(particles.size(), expected.size());
+    ASSERT_EQ(cell.GetBuffer().size(), outgoing.size());
+    for (size_t i = 0; i < expected.size(); ++i) ExpectSameParticle(particles[i], expected[i]);
+    for (size_t i = 0; i < outgoing.size(); ++i) ExpectSameParticle(cell.GetBuffer()[i], outgoing[i]);
+  }
+}
+
 TEST(CellClusterGatherTest, MatchesOriginalOrderAcrossWorkersAndChunkBoundaries) {
   for (unsigned workers : {1U,4U,8U})
     for (size_t count : {0U,1U,31U,32U,33U,65U,257U})
