@@ -1138,12 +1138,17 @@ TEST(CellClusterTimeStepTest, ParallelPreparationMatchesSequentialOracleExactly)
           cell->SetDt(-1);
         }
         expected *= cu;
+        if (round == 2) cluster.collision_courant = 0;
+        double expected_collision_dt = std::numeric_limits<double>::infinity();
         for (auto* cell : cells) {
           const double rate = cell->CollisionFrequencyBound();
-          if (rate > 0) expected = std::min(expected, cluster.collision_courant/rate);
+          if (rate > 0 && cluster.collision_courant > 0)
+            expected_collision_dt = std::min(expected_collision_dt, cluster.collision_courant / rate);
         }
+        expected = std::min(expected, expected_collision_dt);
         if (t + expected > end) expected = end - t;
         cluster.CalculateDt();
+        EXPECT_EQ(cluster.collision_dt, expected_collision_dt);
         EXPECT_EQ(Access::GetDt(cluster),expected);
         for (size_t i = 0; i < cells.size(); ++i) {
           EXPECT_EQ(cells[i]->PeekDt(),local_dt[i]);
