@@ -97,12 +97,47 @@ namespace mc3d {
 class CellVolumeTestAccess {
  public:
   static auto& Particles(Cell& c) { return c.particles; }
+  static double Prepare(Cell& c, bool report) { return c.PrepareTimeStep(report); }
   static void Prepared(Cell& c) {
     c.RefreshMoments();
     c.CollisionsWithPreparedMoments();
   }
 };
 }  // namespace mc3d
+TEST(CellVolumeTest, OptionalEquilibriumPreservesLimitsAndValidation) {
+  using namespace mc3d;
+  Cell cell(123, 0);
+  cell.SetApex({0, 0, 0});
+  cell.SetSize(1, 1, 1);
+  cell.SetParameters(0, 0, 1);
+  cell.SetKn(1);
+  cell.SetCharacteristicLength(1);
+  cell.Initialize(0, nullptr);
+  auto& particles = CellVolumeTestAccess::Particles(cell);
+  particles.emplace_back(0, 0, 0, -1, 0, 0);
+  particles.emplace_back(0, 0, 0, 1, 0, 0);
+  const double dt = cell.CalculateDt();
+  const double frequency = cell.resolution.frequency;
+  ASSERT_TRUE(cell.resolution.mean_free_path);
+  EXPECT_EQ(dt, CellVolumeTestAccess::Prepare(cell, false));
+  EXPECT_EQ(frequency, cell.resolution.frequency);
+  EXPECT_FALSE(cell.resolution.mean_free_path);
+  EXPECT_FALSE(cell.resolution.equilibrium_frequency);
+  // A finite collision bound may underflow to zero, but equilibrium must
+  // remain strictly positive even when its output is disabled.
+  cell.SetKn(1e240);
+  particles[0].velocity.x = -1e-100;
+  particles[1].velocity.x = 1e-100;
+  for (bool report : {true, false}) {
+    try {
+      CellVolumeTestAccess::Prepare(cell, report);
+      FAIL() << "Expected invalid equilibrium frequency";
+    } catch (const std::runtime_error& error) {
+      EXPECT_STREQ(error.what(), "Invalid equilibrium frequency");
+    }
+  }
+}
+
 TEST(CellVolumeTest, NoRandomDrawsAndIndependentOfBoundaryMark) {
   Geometry g;
   g.CreateCube(-.2, .4, .4, .4);

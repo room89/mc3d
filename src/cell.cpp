@@ -305,7 +305,7 @@ double Cell::CollisionFrequencyBound() const {
   const auto n = particles.size();
   if (n < 2 || collision_parameters.kind == CollisionKind::None) return 0;
   const auto mean = ComputeMoments().velocity;
-  return FrequencyFromPeculiarSpeedSum(SumSquaredPeculiarSpeeds(mean));
+  return FrequencyFromPeculiarSpeedSum(SumSquaredPeculiarSpeeds(mean), CollisionNormalization());
 }
 
 long double Cell::SumSquaredPeculiarSpeeds(Point mean, double* maximum) const {
@@ -322,19 +322,25 @@ long double Cell::SumSquaredPeculiarSpeeds(Point mean, double* maximum) const {
   return sum;
 }
 
-double Cell::FrequencyFromPeculiarSpeedSum(long double sum) const {
-  const auto n = particles.size();
-  const double g = std::sqrt(2 * sum / (n - 1));
+double Cell::CollisionNormalization() const {
   const double denominator = std::sqrt(2.) * L * Kn * reference_particle_count_ * (volume_ / GetSize().Volume());
   if (!(denominator > 0) || !std::isfinite(denominator))
     throw std::runtime_error("Invalid collision normalization for time step");
+  return denominator;
+}
+
+double Cell::FrequencyFromPeculiarSpeedSum(long double sum, double denominator) const {
+  const auto n = particles.size();
+  const double g = std::sqrt(2 * sum / (n - 1));
   const double rate = (n - 1) * collision_parameters.Rate(g) / denominator;
   if (!std::isfinite(rate) || rate < 0)
     throw std::runtime_error("Invalid collision frequency for time step");
   return rate;
 }
 
-double Cell::CalculateDt() {
+double Cell::CalculateDt() { return PrepareTimeStep(true); }
+
+double Cell::PrepareTimeStep(bool report_equilibrium) {
   ValidateGasPopulation();
   resolution = {};
   resolution.count = particles.size();
@@ -360,11 +366,21 @@ double Cell::CalculateDt() {
       break;
     }
   if (!collision_pairs) return dt;
-  resolution.frequency = FrequencyFromPeculiarSpeedSum(peculiar);
+  const double normalization = CollisionNormalization();
+  resolution.frequency = FrequencyFromPeculiarSpeedSum(peculiar, normalization);
   if (local_temperature > 0) {
     const double power = collision_parameters.kind == CollisionKind::HS
                              ? 1
                              : 2 - 2 * collision_parameters.omega;
+    const double unit_rate = collision_parameters.Rate(1);
+    // For power in [0,1] the temperature factor grows at most as sqrt(4*T)
+    // and the gamma ratio is between 0.9 and 1.2. With at most 2^64 particles,
+    // these bounds keep every product and the division positive and finite.
+    // Outside this range evaluate and validate the original formula.
+    const auto ordinary = [](double x) { return x >= 0x1p-128 && x <= 0x1p128; };
+    if (!report_equilibrium && power >= 0 && power <= 1 &&
+        ordinary(local_temperature) && ordinary(unit_rate) && ordinary(normalization))
+      return dt;
     // Gas parameters can change between cells and between steps.
     struct GammaCache {
       double power = std::numeric_limits<double>::quiet_NaN();
@@ -376,12 +392,10 @@ double Cell::CalculateDt() {
     static const double gamma_three_halves = std::tgamma(1.5);
     const double moment = std::pow(4 * local_temperature, power / 2) *
                           gamma.value / gamma_three_halves;
-    const double rate = particles.size() * collision_parameters.Rate(1) *
-                        moment /
-                        (std::sqrt(2.) * L * Kn * reference_particle_count_ *
-                         (volume_ / GetSize().Volume()));
+    const double rate = particles.size() * unit_rate * moment / normalization;
     if (!(rate > 0) || !std::isfinite(rate))
       throw std::runtime_error("Invalid equilibrium frequency");
+    if (!report_equilibrium) return dt;
     resolution.equilibrium_frequency = rate;
     resolution.mean_free_path =
         std::sqrt(8 * local_temperature / std::acos(-1.)) / rate;

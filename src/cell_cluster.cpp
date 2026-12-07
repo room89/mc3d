@@ -175,9 +175,9 @@ void CellCluster::SetSize(double Lx, double Ly, double Lz) {
   this->Lz = Lz;
 }
 
-StepResult CellCluster::TimeStep() { return AdvanceTimeStep(!before_step); }
+StepResult CellCluster::TimeStep() { return AdvanceTimeStep(!before_step, true); }
 
-StepResult CellCluster::AdvanceTimeStep(bool reuse_speed_bound) {
+StepResult CellCluster::AdvanceTimeStep(bool reuse_speed_bound, bool report_equilibrium) {
   if (body_) body_->ResetStepSurfaceExchange();
   step_incoming = {};
   step_outgoing = {};
@@ -195,7 +195,7 @@ StepResult CellCluster::AdvanceTimeStep(bool reuse_speed_bound) {
   }
   {
     utils::Stopwatch sw("TimeStep::SyncDt");
-    SyncDt();
+    SyncDt(report_equilibrium);
   }
 
   if (t < t_end && (!(dt > 0) || !std::isfinite(dt) || t + dt == t))
@@ -650,12 +650,12 @@ void CellCluster::SetEndTime(double t_end) {
   this->data_dt = t_end / 100 + 0.000001;
   this->t_end = t_end;
 }
-void CellCluster::CalculateCellTimeSteps() {
+void CellCluster::CalculateCellTimeSteps(bool report_equilibrium) {
   constexpr size_t chunk_size = 32;
   const auto chunks = cells.size() / chunk_size + (cells.size() % chunk_size != 0);
   const auto workers = std::min(thread_pool_.GetThreadCount(), chunks);
   if (workers <= 1) {
-    for (auto& cell : cells) cell.CalculateDt();
+    for (auto& cell : cells) cell.PrepareTimeStep(report_equilibrium);
     return;
   }
 
@@ -667,7 +667,7 @@ void CellCluster::CalculateCellTimeSteps() {
       if (begin >= cells.size()) break;
       const auto end = std::min(begin + chunk_size, cells.size());
       for (auto i = begin; i < end; ++i) {
-        try { cells[i].CalculateDt(); }
+        try { cells[i].PrepareTimeStep(report_equilibrium); }
         catch (...) { if (!failure) failure = std::current_exception(); }
       }
     }
@@ -688,8 +688,10 @@ void CellCluster::CalculateCellTimeSteps() {
   if (failure) std::rethrow_exception(failure);
 }
 
-void CellCluster::CalculateDt() {
-  CalculateCellTimeSteps();
+void CellCluster::CalculateDt() { CalculateTimeLimits(true); }
+
+void CellCluster::CalculateTimeLimits(bool report_equilibrium) {
+  CalculateCellTimeSteps(report_equilibrium);
   // Read stored local results in the original order; no extra per-cell buffer.
   dt = std::numeric_limits<double>::infinity();
 
@@ -718,8 +720,8 @@ void CellCluster::SetDtInCells(double dt) {
   }
 }
 
-void CellCluster::SyncDt() {
-  CalculateDt();
+void CellCluster::SyncDt(bool report_equilibrium) {
+  CalculateTimeLimits(report_equilibrium);
   SetDtInCells(dt);
 }
 

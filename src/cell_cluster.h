@@ -81,8 +81,9 @@ class CellCluster {
   void CleanInnerParticles();
 
  private:
-  StepResult AdvanceTimeStep(bool reuse_speed_bound);
-  void CalculateCellTimeSteps();
+  StepResult AdvanceTimeStep(bool reuse_speed_bound, bool report_equilibrium);
+  void CalculateTimeLimits(bool report_equilibrium);
+  void CalculateCellTimeSteps(bool report_equilibrium);
   struct OutgoingSource {
     std::vector<Particle>* particles;
     std::size_t end;
@@ -132,7 +133,7 @@ class CellCluster {
                            // возможно стоит удалить
   inline void SyncData();  // синхронизация данных между кластерами. замена для
                            // методов:  send_data(), recv_data()
-  void SyncDt();    // синхронизация шага по времени. тоже самое что и
+  void SyncDt(bool report_equilibrium = true);    // синхронизация шага по времени. тоже самое что и
                          // методы: send_dt() и recv_dt(), только в одном методе
   ofstream log;  // переменная для вывода логов, пока не реализовано
   void DistributeParticles(std::vector<Particle>& buffer);
