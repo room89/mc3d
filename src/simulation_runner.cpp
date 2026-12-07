@@ -1,4 +1,5 @@
 #include "simulation_runner.h"
+#include "buffered_csv.h"
 #include <charconv>
 #include <cmath>
 #include <sstream>
@@ -431,8 +432,8 @@ void SimulationRunner::FlushLastResolution() {
 }
 
 void SimulationRunner::WriteResolutionCells(ResolutionStep step) {
-  std::ofstream detail("resolution_cells_" + std::to_string(step.number) + ".csv");
-  detail.precision(17);
+  std::ofstream output("resolution_cells_" + std::to_string(step.number) + ".csv");
+  BufferedCsv detail(output);
   detail << "step;time;end_time;index;region;status;N;gas_fraction;nu_bound;"
             "nu_eq;lambda_eq;dx_lambda;dy_lambda;dz_lambda;dt_nu;transport_limit\n";
   std::size_t index = 0;
@@ -465,8 +466,9 @@ void SimulationRunner::WriteResolutionCells(ResolutionStep step) {
     if (std::isfinite(r.transport)) detail << r.transport;
     detail << '\n';
   }
-  detail.close();
-  RequireWrite(bool(detail));
+  detail.Flush();
+  output.close();
+  RequireWrite(bool(output));
 }
 
 void SimulationRunner::WriteResolution() {
