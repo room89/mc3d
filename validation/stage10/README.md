@@ -231,7 +231,16 @@ SPARTA достиг 2,730% по плотности и 9,886% по темпера
 температуры. Перед вершиной она составила 3,71%, вдоль клина 9,37%,
 за клином 20,04%. Сопротивление и теплоотдача при расширении области
 выросли на 1,20% и 1,19% в SPARTA, на 0,55% и 0,85% в MC3D.
-Поля MC3D и SPARTA будут сопоставлены на полном общем окне `t=0,4–0,7`.
+
+В общем окне `t=0,4–0,7` сопоставлены 61 647 полностью газовых
+ячеек при одинаковых поперечных размерах. При сравнении широкого MC3D
+с базовым SPARTA RMS температурной разницы составлял 10,32% от
+набегающей температуры. С широким SPARTA он составил 5,63%, а за
+клином снизился с 16,67% до 8,18%. В обоих решателях расширение области
+изменило температуру за клином примерно на 17% RMS от набегающей
+температуры. В одинаковой широкой области сопротивление MC3D ниже
+SPARTA на 0,107%, теплоотдача выше на 0,105%. Сопоставление
+охватывает один seed. Финальное окно `t=0,7–1,0` ещё рассчитывается.
 
 Повтор базового клина на `585a6a6` использует те же входные файлы и
 seed `123`, что и архивный прогон на `32cc731`. На интервале
@@ -305,6 +314,7 @@ seed `123`, что и архивный прогон на `32cc731`. На инт�
 | `vhs-wide-three-seed-first-closed-window-cross-build-fields-and-loads-v1.json` | `eb2df384704cf3f89c8a56fa0bf1b50920849c4a33b4efe7f1c4cc435844ce5f` |
 | `vhs-wide-three-seed-late-window-cross-build-fields-and-loads-v1.json` | `de8cd7ddd4138e51860aa68d79f0548c0970704a9e17d8b9f1be7936bb4d42bb` |
 | `sparta-vhs-fields-v1/wide-domain-reference-inputs/sparta-domain-effect-window-040-050-v1.json` | `938e810d31fb55064a34f3fc5f97e735f07339e66bdb0a84dc8fec2553ec2c04` |
+| `sparta-vhs-fields-v1/vhs-matched-wide-sparta-first-closed-v1.json` | `cb133d670b62f7198c227fe51d5066c68f2be3a60658d539f45dd514b02f8f5d` |
 | `vhs-wedge-123-master-585a6a6-matched-startup-loads-through-020-v1.json` | `b2a24a6119ee3aa44373fc226a3f07c6a492afe71ac43d03cce8842002685149` |
 | `vhs-wedge-123-master-585a6a6-master-585a6a6-verification.json` | `82fe761d1fb69135253ace443202491ddb3af654fe4bcf331e8ab4b106f31ac4` |
 | `sparta-vhs-fields-v1/vhs-wedge-123-master-585a6a6-matched-fields-070-100-v1.json` | `07d405ab7b4ecf3a79a1e7017fc585866efdec889dc4d01b4f8b9f57e5c011bf` |
