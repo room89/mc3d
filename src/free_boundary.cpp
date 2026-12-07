@@ -58,26 +58,36 @@ void FreeBoundary::BindCells(std::deque<Cell>& cluster_cells) {
   }
 }
 
+double FreeBoundary::IntegratedInflow(double dt) const {
+  return dt * np * density_ratio_ * utils::IncomingFlux(Vn, T);
+}
+
 unsigned int FreeBoundary::AccumulateInflow(InflowCell& entry, double dt,
-                                          unsigned int minimum_batch) {
+                                            unsigned int minimum_batch) {
   if (dt <= 0 || np == 0) return 0;
-  const double incoming = dt * np * density_ratio_ * utils::IncomingFlux(Vn, T) /
-                          abs(entry.cell.get().GetSize() * nrml);
+  return entry.Accumulate(IntegratedInflow(dt) / abs(entry.cell.get().GetSize() * nrml),
+                          minimum_batch);
+}
+
+unsigned int FreeBoundary::InflowCell::Accumulate(double incoming, unsigned int minimum_batch) {
   // Keep the fractional flux in this cell across variable time steps.
-  if (!std::isfinite(incoming) || incoming > std::numeric_limits<unsigned int>::max()-entry.pending_particles)
+  if (!std::isfinite(incoming) || incoming > std::numeric_limits<unsigned int>::max()-pending_particles)
     throw std::overflow_error("Reservoir inflow exceeds batch capacity");
-  entry.pending_particles += std::max(0.0, incoming);
-  if (entry.pending_particles < minimum_batch) return 0;
-  const auto count = static_cast<unsigned int>(entry.pending_particles);
-  entry.pending_particles -= count;
+  pending_particles += std::max(0.0, incoming);
+  if (pending_particles < minimum_batch) return 0;
+  const auto count = static_cast<unsigned int>(pending_particles);
+  pending_particles -= count;
   return count;
 }
 
 BoundaryInflow FreeBoundary::GenerateInflow(double dt) {
   BoundaryInflow result;
+  if (cells_.empty() || dt <= 0 || np == 0) return result;
+  const double flux = IntegratedInflow(dt);
   for (auto& entry : cells_) {
     // Batch temperature normalization requires at least three particles.
-    const auto count = AccumulateInflow(entry, dt, 3);
+    const double incoming = flux / abs(entry.cell.get().GetSize() * nrml);
+    const auto count = entry.Accumulate(incoming, 3);
     if (count > 0)
       result.local.push_back({entry.cell, entry.cell.get().SampleFreeInflow(count, T, V, nrml)});
   }

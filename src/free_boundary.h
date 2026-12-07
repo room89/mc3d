@@ -19,8 +19,10 @@ class FreeBoundary : public Boundary {
   struct InflowCell {
     std::reference_wrapper<Cell> cell;
     double pending_particles = 0;
+    unsigned int Accumulate(double incoming, unsigned int minimum_batch);
   };
   std::vector<InflowCell> cells_;
+  double IntegratedInflow(double dt) const;
   unsigned int AccumulateInflow(InflowCell& entry, double dt,
                                unsigned int minimum_batch);
   unsigned int np;
