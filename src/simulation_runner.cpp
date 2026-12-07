@@ -1,4 +1,5 @@
 #include "simulation_runner.h"
+#include "buffered_csv.h"
 #include <charconv>
 #include <cmath>
 #include <sstream>
@@ -42,8 +43,8 @@ void AppendDouble(std::string& out, double value) {
 
 CellVolumeSummary SnapshotWriter::WriteCellGeometry() {
   CellVolumeSummary summary;
-  std::ofstream out("cell_geometry.csv");
-  out << std::setprecision(17);
+  std::ofstream output("cell_geometry.csv");
+  BufferedCsv out(output);
   out << "index;x;y;z;dx;dy;dz;region;Vcell;Vgas;Vsolid;gas_fraction\n";
   size_t index = 0;
   long double full = 0, gas = 0, solid = 0;
@@ -64,8 +65,9 @@ CellVolumeSummary SnapshotWriter::WriteCellGeometry() {
         << names[static_cast<size_t>(v.region)] << ';' << v.full << ';' << v.gas
         << ';' << v.solid << ';' << v.gas / v.full << '\n';
   }
-  out.close();
-  SimulationRunner::RequireWrite(bool(out));
+  out.Flush();
+  output.close();
+  SimulationRunner::RequireWrite(bool(output));
   summary.full = full;
   summary.gas = gas;
   summary.solid = solid;
