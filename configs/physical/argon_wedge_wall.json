@@ -1,0 +1,57 @@
+{
+  "gas": {
+    "model": "vhs"
+  },
+  "length_unit_m": 1,
+  "domain_m": [
+    2,
+    1,
+    0.5
+  ],
+  "temperature_k": 300,
+  "wall_temperature_k": 3300,
+  "number_density_m3": 3.742759804583144e+19,
+  "speed_m_s": 1766.913143083312,
+  "end_time_s": 0.0040019328847858745,
+  "snapshot_interval_s": 6.002899327178812e-05,
+  "force_reference_area_m2": 0.18,
+  "geometry": {
+    "type": "wedge",
+    "x_m": -0.25,
+    "length_m": 0.6,
+    "width_m": 0.3,
+    "angle_rad": 0.2617993877991494,
+    "fragment_length_m": 0.1
+  },
+  "numerics": {
+    "cells_x": 80,
+    "cells_y": 40,
+    "cells_z": 20,
+    "particles_per_cell": 60,
+    "cu": 0.5,
+    "collision_courant": 0.1,
+    "seed": 123,
+    "thread_pool_size": 4,
+    "boundary_x_neg": "hyperfree",
+    "boundary_x_pos": "hyperfree",
+    "boundary_y_neg": "hyperfree",
+    "boundary_y_pos": "hyperfree",
+    "boundary_z_neg": "hyperfree",
+    "boundary_z_pos": "hyperfree"
+  },
+  "statistics_windows_s": [
+    [
+      0,
+      0.0040019328847858745
+    ],
+    [
+      0.0016007731539143498,
+      0.002801353019350112
+    ],
+    [
+      0.002801353019350112,
+      0.0040019328847858745
+    ]
+  ],
+  "wall_heat_capacity_j_k": 0.00025837187907189565
+}

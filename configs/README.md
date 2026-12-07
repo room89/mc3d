@@ -74,6 +74,32 @@ python3 tools/replay_run.py output/check-si/manifest.json --output-dir output/ch
 числовую плотность, `E` — на энергию молекулы; сила и поглощённое тепло
 используют отдельные макроскопические масштабы.
 
+### Изменяемая температура стенки клина
+
+`physical/argon_wedge_wall.json` задаёт базовый случай стадии 11
+с аргоном VHS и начальной температурой стенки 3300 K
+при температуре набегающего газа 300 K. Полная теплоёмкость стенки
+соответствует `C=0,5` в нормированных единицах. Это проверочный
+сценарий с условной теплоёмкостью стенки.
+
+```bash
+python3 tools/physical_config.py configs/physical/argon_wedge_wall.json --output-dir output/prepared-argon-wedge-wall
+make run CONFIG=output/prepared-argon-wedge-wall/solver.json OUTPUT_DIR=output/argon-wedge-wall LOAD_MODE=balanced
+```
+
+Для полной матрицы подготовьте каждый вариант с `numerics.seed` равным
+`123`, `456` и `789`. Изменяйте копию SI-файла перед преобразованием и
+используйте отдельные каталоги подготовки и вывода для каждого прогона.
+
+| Вариант | Изменения в SI-файле относительно базы |
+|---|---|
+| База | Только `numerics.seed` для повторов |
+| Половинный шаг | `numerics.cu = 0.25`, `numerics.collision_courant = 0.05` |
+| Больше частиц | `numerics.particles_per_cell = 120` |
+| Более мелкое разбиение поверхности | `geometry.fragment_length_m = 0.05` |
+
+Порядок физической проверки описан в [плане стадии 11](../PHYSICS_PLAN.md#этап-11-динамическая-стенка-и-итоговый-отчёт).
+
 ## Остальные конфигурации
 
 В корневых JSON явно заданы HS и seed 123; размеры и длительность сохранены.
