@@ -2,6 +2,7 @@
 #include "buffered_csv.h"
 #include <charconv>
 #include <cmath>
+#include <iomanip>
 #include <sstream>
 #include <stdexcept>
 #include "utils/logger.hpp"
@@ -437,13 +438,18 @@ void SimulationRunner::WriteResolutionCells(ResolutionStep step) {
   BufferedCsv detail(output);
   detail << "step;time;end_time;index;region;status;N;gas_fraction;nu_bound;"
             "nu_eq;lambda_eq;dx_lambda;dy_lambda;dz_lambda;dt_nu;transport_limit\n";
+  std::ostringstream prefix;
+  prefix.exceptions(std::ios::failbit | std::ios::badbit);
+  prefix.imbue(output.getloc());
+  prefix << std::setprecision(output.precision()) << step.number << ';'
+         << step.start << ';' << step.start + step.dt << ';';
+  const auto row_prefix = prefix.view();
   std::size_t index = 0;
   for (const auto& cell : cluster_.cells) {
     const auto& r = cell.resolution;
     const auto size = cell.GetSize();
     const auto volume = cell.GetVolume();
-    detail << step.number << ';' << step.start << ';' << step.start + step.dt
-           << ';' << index++ << ';'
+    detail << row_prefix << index++ << ';'
            << (volume == 0             ? "solid"
                : volume == size.Volume() ? "gas"
                                          : "cut")

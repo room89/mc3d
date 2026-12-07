@@ -3,6 +3,7 @@
 
 #include <filesystem>
 #include <iomanip>
+#include <sstream>
 
 #include "../third_party/json.hpp"
 namespace mc3d {
@@ -246,6 +247,12 @@ void StatisticalDiagnostics::Write() {
              "A3y;A3z;mean_N;density;ux;uy;uz;Tstat;Pxx;Pxy;Pxz;Pyy;Pyz;Pzz;qx;"
              "qy;qz\n";
         const WindowMoments unobserved{};
+        std::ostringstream prefix;
+        prefix.exceptions(std::ios::failbit | std::ios::badbit);
+        prefix.imbue(output.getloc());
+        prefix << std::setprecision(output.precision()) << k << ';' << w.start
+               << ';' << w.end << ';' << w.elapsed << ';' << complete << ';';
+        const auto row_prefix = prefix.view();
         for (size_t i = 0; i < cluster_.cells.size(); ++i) {
           const auto& a = w.cells.empty() ? unobserved : w.cells[i];
           const auto& cell = cluster_.cells[i];
@@ -254,8 +261,7 @@ void StatisticalDiagnostics::Write() {
                                : w.elapsed == 0 ? "unobserved"
                                : a.a0 == 0      ? "empty"
                                                 : "valid";
-          f << k << ';' << w.start << ';' << w.end << ';' << w.elapsed << ';'
-            << (cluster_.t >= w.end) << ';' << i << ';' << status << ';'
+          f << row_prefix << i << ';' << status << ';'
             << volume << ';' << a.a0;
           for (auto x : a.origin) f << ';' << x;
           for (auto x : a.a1) f << ';' << x;
