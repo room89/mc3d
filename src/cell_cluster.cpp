@@ -696,20 +696,18 @@ void CellCluster::CalculateTimeLimits(bool report_equilibrium) {
   dt = std::numeric_limits<double>::infinity();
 
   cell_iter = cells.begin();
+  double max_frequency = 0;
   for (auto& cell : cells) {
     double dtt = cell.PeekDt();
     if (dtt < dt) dt = dtt;
+    max_frequency = std::max(max_frequency, cell.resolution.frequency);
   }
   for (const auto& boundary : boundary_cond_outer)
     dt = std::min(dt, boundary->TransportTimeLimit());
   transport_dt = dt * Cu;
   collision_dt = std::numeric_limits<double>::infinity();
-  if (collision_courant > 0) {
-    for (const auto& cell : cells) {
-      const double rate = cell.resolution.frequency;
-      if (rate > 0) collision_dt = std::min(collision_dt, collision_courant / rate);
-    }
-  }
+  if (collision_courant > 0 && max_frequency > 0)
+    collision_dt = collision_courant / max_frequency;
   dt = std::min({transport_dt, collision_dt, std::max(0., t_end - t)});
 
 }
