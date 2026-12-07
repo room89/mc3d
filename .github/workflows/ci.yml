@@ -84,7 +84,7 @@ jobs:
         if: matrix.build_type == 'Release'
         run: |
           set -eu
-          rg -q -- '-DMC3D_OPENSSL_SHA256' build/build.ninja
+          grep -q -- '-DMC3D_OPENSSL_SHA256' build/build.ninja
           cat > /tmp/hashprobe.cpp <<'CPP'
           #include "file_sha256.h"
           #include <chrono>
