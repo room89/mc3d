@@ -257,8 +257,15 @@ SPARTA на 0,107%, теплоотдача выше на 0,105%. Сопоста�
 с базовым SPARTA к сравнению на одной широкой области RMS температурной
 разницы снизился с 10,36% до 5,50%, а за клином — с 16,79% до 7,94%
 от набегающей температуры. На одинаковой широкой области сопротивление
-MC3D выше на 0,127%, теплоотдача выше на 0,171%. Повторы SPARTA для
-seed `456` и `789` нужны для оценки разброса на широкой области.
+MC3D выше на 0,127%, теплоотдача выше на 0,171%.
+
+По полному позднему окну для двух seed SPARTA (`123` и `456`)
+сопротивление MC3D выше их среднего на 0,174%, теплоотдача — на 0,211%.
+На 253 647 общих ячейках исходной широкой сетки RMS температурной
+разницы MC3D с каждым прогоном SPARTA составил 3,26–3,36% от набегающей
+температуры. Между прогонами SPARTA получено 3,28% на той же маске.
+Сравнение охватывает один прогон MC3D. Для оценки разброса ансамблей
+нужны повторения на одной сборке MC3D и третий seed SPARTA.
 
 Повтор базового клина на `585a6a6` использует те же входные файлы и
 seed `123`, что и архивный прогон на `32cc731`. На интервале
@@ -362,6 +369,8 @@ seed `123`, что и архивный прогон на `32cc731`. На инт�
 | `sparta-vhs-fields-v1/wide-domain-reference-inputs/sparta-domain-effect-window-040-050-v1.json` | `938e810d31fb55064a34f3fc5f97e735f07339e66bdb0a84dc8fec2553ec2c04` |
 | `sparta-vhs-fields-v1/vhs-matched-wide-sparta-first-closed-v1.json` | `cb133d670b62f7198c227fe51d5066c68f2be3a60658d539f45dd514b02f8f5d` |
 | `sparta-vhs-fields-v1/vhs-matched-wide-sparta-late-v1.json` | `4f451885e27ff7a06572646fef7426cfae088b0a9adbbb2f1308ddbdeeae142b` |
+| `sparta-vhs-fields-v1/vhs-wide-sparta-123-456-full-late-comparison-v1.json` | `cd4deb1dad44c7d262d32e612c954a1d93f259c8a36748f67d2d3abb02795679` |
+| `sparta-vhs-fields-v1/vhs-wide-MC3D-and-two-SPARTA-full-late-v1.json` | `527b3acccc852333f23a0ea19c7ca252eb035be95e97291a0ede103d44b8a044` |
 | `sparta-vhs-fields-v1/vhs-sparta-only-domain-equal-exposures-06-08-v1.json` | `e92c50a61daf98c1be12be95c5154b237c5d10b6e90a0fbef3861db2601e1670` |
 | `vhs-wedge-123-master-585a6a6-matched-startup-loads-through-020-v1.json` | `b2a24a6119ee3aa44373fc226a3f07c6a492afe71ac43d03cce8842002685149` |
 | `vhs-wedge-123-master-585a6a6-master-585a6a6-verification.json` | `82fe761d1fb69135253ace443202491ddb3af654fe4bcf331e8ab4b106f31ac4` |
