@@ -45,8 +45,12 @@ and the full PHYSICS_PLAN.md scope remain in force.
   reduce outlet exceedances for strips of equal physical width, and
   its gradient intervals remained below that range. Applying the separately
   reported reciprocal-thickness accuracy to the digitized Figure 2 range
-  yields overlap with the C160, G and F block intervals. Independent long
-  repeats and the finer axial resolution in the wide domain remain open.
+  yields overlap with the C160, G and F block intervals. The wide-domain
+  800/1600-cell contrast is complete for one seed. Its 10–90% width changed
+  by +0.011%. At the 45 Figure 3 points the density RMS difference between
+  grids was 0.024% of the jump. The RMS difference from the experiment was
+  0.954% and 0.957% respectively. The isolated time-step comparison and
+  independent long repeats in the wide domain remain open.
 
 ## Required next decisions and evidence
 
