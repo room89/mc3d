@@ -36,13 +36,16 @@ and the full PHYSICS_PLAN.md scope remain in force.
 - Three complete runs at each axial resolution now share one MC3D build.
   The density profile comparison and the independent SPARTA comparison are
   recorded in the [matrix report](ALSMEYER_MATRIX_RESULTS.md). The gradient
-  thickness remains below the experimental Figure 2 range for both solvers.
+  thickness remains below the Figure 2 scatter range with the length-scale
+  allowance for both solvers.
   One long same-build transverse contrast completed for G. The outlet
   density passed the original per-window threshold in all 1024 windows.
   The block intervals for gradient thickness remained below Figure 2.
   The long same-build axial contrast with F also completed. It did not
   reduce outlet exceedances for strips of equal physical width, and
-  its gradient intervals remained below Figure 2. Independent long
+  its gradient intervals remained below that range. Applying the separately
+  reported reciprocal-thickness accuracy to the digitized Figure 2 range
+  yields overlap with the C160, G and F block intervals. Independent long
   repeats and the finer axial resolution in the wide domain remain open.
 
 ## Required next decisions and evidence
