@@ -49,8 +49,12 @@ and the full PHYSICS_PLAN.md scope remain in force.
   800/1600-cell contrast is complete for one seed. Its 10–90% width changed
   by +0.011%. At the 45 Figure 3 points the density RMS difference between
   grids was 0.024% of the jump. The RMS difference from the experiment was
-  0.954% and 0.957% respectively. The isolated time-step comparison and
-  independent long repeats in the wide domain remain open.
+  0.954% and 0.957% respectively. The G800 transport time-step contrast
+  also completed for one seed. Halving the transport Courant number
+  changed the 10–90% width by +0.0074%. Both runs passed the outlet
+  plateau threshold in all 1024 windows. The RMS difference from the
+  Figure 3 experiment changed from 0.954% to 0.936% of the jump.
+  Independent long repeats in the wide domain remain open.
 
 ## Required next decisions and evidence
 
