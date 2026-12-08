@@ -287,6 +287,22 @@ seed `123`, что и архивный прогон на `32cc731`. На инт�
 Для пар seed на одной архивной сборке значения лежат в диапазоне
 1,33–1,57%. Текущая сборка представлена одним прогоном.
 
+### Первое закрытое окно трёх широких прогонов SPARTA
+
+На интервале `t = 0,4–0,7` для seed 123, 456 и 789 проверено по
+30 записей нагрузки. Размах средних между прогонами составил 0,109%
+по сопротивлению и 0,241% по тепловой нагрузке. В 254 540 общих
+газовых ячейках парные среднеквадратичные различия полей составили
+2,05–2,06% от входной численной плотности, 2,67–2,69% от входной
+скорости для продольной компоненты и 3,26–3,34% от входной температуры.
+
+Широкий прогон MC3D с seed 123 дал сопротивление на 0,143% и тепловую
+нагрузку на 0,027% ниже среднего трёх прогонов SPARTA. Относительно
+среднего поля SPARTA в 253 647 общих газовых ячейках среднеквадратичные
+различия составили 1,58% по плотности, 2,18% по продольной скорости
+и 2,75% по температуре в тех же единицах нормировки.
+Для приёмки требуется сопоставление ансамблей в окне `t = 0,7–1,0`.
+
 ### Первый полный прогон мелкой сетки
 
 На сетке `160×80×40` для seed `123` проверены 84 файла и 7 342 шага.
@@ -371,6 +387,9 @@ seed `123`, что и архивный прогон на `32cc731`. На инт�
 | `sparta-vhs-fields-v1/vhs-matched-wide-sparta-late-v1.json` | `4f451885e27ff7a06572646fef7426cfae088b0a9adbbb2f1308ddbdeeae142b` |
 | `sparta-vhs-fields-v1/vhs-wide-sparta-123-456-full-late-comparison-v1.json` | `cd4deb1dad44c7d262d32e612c954a1d93f259c8a36748f67d2d3abb02795679` |
 | `sparta-vhs-fields-v1/vhs-wide-MC3D-and-two-SPARTA-full-late-v1.json` | `527b3acccc852333f23a0ea19c7ca252eb035be95e97291a0ede103d44b8a044` |
+| `sparta-vhs-fields-v1/vhs-wide-sparta-123-456-789-first-closed-loads-v1.json` | `273677f38169b505fbd2b08a5b7ae362a7d6c98c433851435e368ccc6cd46e7a` |
+| `sparta-vhs-fields-v1/vhs-wide-sparta-123-456-789-first-closed-fields-v1.json` | `2cb9529c3cc043e81a1a277e8308c3f8ee21161b5041514daf1613d1e687f730` |
+| `sparta-vhs-fields-v1/vhs-wide-MC3D-and-three-SPARTA-first-closed-v1.json` | `5b78936f73159ef56f4b23ac097c2521aa2fc30f78d24d3a35a68bfdba45326c` |
 | `sparta-vhs-fields-v1/vhs-sparta-only-domain-equal-exposures-06-08-v1.json` | `e92c50a61daf98c1be12be95c5154b237c5d10b6e90a0fbef3861db2601e1670` |
 | `vhs-wedge-123-master-585a6a6-matched-startup-loads-through-020-v1.json` | `b2a24a6119ee3aa44373fc226a3f07c6a492afe71ac43d03cce8842002685149` |
 | `vhs-wedge-123-master-585a6a6-master-585a6a6-verification.json` | `82fe761d1fb69135253ace443202491ddb3af654fe4bcf331e8ab4b106f31ac4` |
