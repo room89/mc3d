@@ -40,7 +40,10 @@ and the full PHYSICS_PLAN.md scope remain in force.
   One long same-build transverse contrast completed for G. The outlet
   density passed the original per-window threshold in all 1024 windows.
   The block intervals for gradient thickness remained below Figure 2.
-  Independent long repeats and the same-build axial-domain contrast remain open.
+  The long same-build axial contrast with F also completed. It did not
+  reduce outlet exceedances for strips of equal physical width, and
+  its gradient intervals remained below Figure 2. Independent long
+  repeats and the finer axial resolution in the wide domain remain open.
 
 ## Required next decisions and evidence
 
