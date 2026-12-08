@@ -37,7 +37,10 @@ and the full PHYSICS_PLAN.md scope remain in force.
   The density profile comparison and the independent SPARTA comparison are
   recorded in the [matrix report](ALSMEYER_MATRIX_RESULTS.md). The gradient
   thickness remains below the experimental Figure 2 range for both solvers.
-  The long transverse-domain contrast with G remains open.
+  One long same-build transverse contrast completed for G. The outlet
+  density passed the original per-window threshold in all 1024 windows.
+  The block intervals for gradient thickness remained below Figure 2.
+  Independent long repeats and the same-build axial-domain contrast remain open.
 
 ## Required next decisions and evidence
 
