@@ -30,8 +30,31 @@ and the full PHYSICS_PLAN.md scope remain in force.
   gradient thickness and numerical convergence remain open.
 - The reduced-time-step E run has 1024 verified windows and a complete
   conservation ledger. Its width and density profile are close to C160 at this
-  exposure. The outlet threshold remains exceeded. Finish the domain contrast
-  with F and use independent runs to assess the remaining statistical spread.
+  exposure. The length contrast with F also reached 1024 windows. The per-window
+  outlet threshold remains exceeded, and its exceedance count depends on the
+  position and width of the outlet strip.
+- Three complete runs at each axial resolution now share one MC3D build.
+  The density profile comparison and the independent SPARTA comparison are
+  recorded in the [matrix report](ALSMEYER_MATRIX_RESULTS.md). The gradient
+  thickness remains below the Figure 2 scatter range with the length-scale
+  allowance for both solvers.
+  One long same-build transverse contrast completed for G. The outlet
+  density passed the original per-window threshold in all 1024 windows.
+  The block intervals for gradient thickness remained below Figure 2.
+  The long same-build axial contrast with F also completed. It did not
+  reduce outlet exceedances for strips of equal physical width, and
+  its gradient intervals remained below that range. Applying the separately
+  reported reciprocal-thickness accuracy to the digitized Figure 2 range
+  yields overlap with the C160, G and F block intervals. The wide-domain
+  800/1600-cell contrast is complete for one seed. Its 10–90% width changed
+  by +0.011%. At the 45 Figure 3 points the density RMS difference between
+  grids was 0.024% of the jump. The RMS difference from the experiment was
+  0.954% and 0.957% respectively. The G800 transport time-step contrast
+  also completed for one seed. Halving the transport Courant number
+  changed the 10–90% width by +0.0074%. Both runs passed the outlet
+  plateau threshold in all 1024 windows. The RMS difference from the
+  Figure 3 experiment changed from 0.954% to 0.936% of the jump.
+  Independent long repeats in the wide domain remain open.
 
 ## Required next decisions and evidence
 
