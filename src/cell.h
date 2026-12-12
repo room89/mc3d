@@ -56,7 +56,9 @@ class Cell {
   friend class CellClusterTestAccess;
   // Only after CalculateDt(), with unchanged particles and stored moments.
   // Setting the common dt is allowed; no cache is retained across steps.
-  void CalculateWithPreparedMoments();
+  void CalculateWithPreparedMoments(bool sort_after_motion = false);
+  void MoveAndSortParticles();
+  void BufferExits(std::vector<Particle>::iterator first_outside);
   void CollisionsWithPreparedMoments(double max_speed_squared = -1);
   double prepared_max_speed_squared_ = -1;
   void AdvanceParticles();

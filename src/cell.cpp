@@ -151,20 +151,35 @@ void Cell::MoveParticles() {
   }
 }
 
-void Cell::Sort() {
-  auto inside = [this](const Particle& particle) {
-    const bool inside_x =
-        (particle.position.x >= apex.x) && (particle.position.x < apex.x + lx);
-    const bool inside_y =
-        (particle.position.y >= apex.y) && (particle.position.y < apex.y + ly);
-    const bool inside_z =
-        (particle.position.z >= apex.z) && (particle.position.z < apex.z + lz);
-    return inside_x && inside_y && inside_z;
+void Cell::MoveAndSortParticles() {
+  // Match the bidirectional partition order. Only [left, right) is unmoved.
+  auto left = particles.begin();
+  auto right = particles.end();
+  auto advance_inside = [this](Particle& p) {
+    p.Move(dt);
+    return ContainsPosition(p.position);
   };
+  while (left != right) {
+    if (advance_inside(*left)) {
+      ++left;
+      continue;
+    }
+    do {
+      --right;
+      if (left == right) return BufferExits(left);
+    } while (!advance_inside(*right));
+    std::iter_swap(left, right);
+    ++left;
+  }
+  BufferExits(left);
+}
 
-  auto first_outside =
-      std::partition(particles.begin(), particles.end(), inside);
+void Cell::Sort() {
+  BufferExits(std::partition(particles.begin(), particles.end(),
+      [this](const Particle& p) { return ContainsPosition(p.position); }));
+}
 
+void Cell::BufferExits(std::vector<Particle>::iterator first_outside) {
   // Most cells lose only a few particles. Copy longer contiguous runs in bulk.
   if (particles.end() - first_outside >= 16) {
     particle_buffer.insert(particle_buffer.end(), first_outside, particles.end());
@@ -417,9 +432,16 @@ void Cell::Calculate() {
   AdvanceParticles();
 }
 
-void Cell::CalculateWithPreparedMoments() {
+void Cell::CalculateWithPreparedMoments(bool sort_after_motion) {
   CollisionsWithPreparedMoments(std::exchange(prepared_max_speed_squared_, -1));
+  // Surface reflections consume random samples in the original particle order.
+  auto* geometry = body_boundary.GetGeometryPtr();
+  if (sort_after_motion && (!geometry || geometry->PolygonCount() == 0)) {
+    MoveAndSortParticles();
+    return;
+  }
   AdvanceParticles();
+  if (sort_after_motion) Sort();
 }
 
 void Cell::AdvanceParticles() {
