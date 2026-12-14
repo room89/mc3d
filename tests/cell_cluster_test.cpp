@@ -36,6 +36,7 @@ class CellClusterTestAccess {
   static const std::vector<Particle>& Particles(const Cell& cell) { return cell.particles; }
 
   static std::vector<Particle>& MutableParticles(Cell& cell) { return cell.particles; }
+  static void MoveAndSort(Cell& cell) { cell.MoveAndSortParticles(); }
   static std::vector<Particle>& Buffer(CellCluster& cluster) { return cluster.partile_buffer; }
   // Materialize only in the legacy gather-oracle tests; production keeps spans.
   static void Gather(CellCluster& cluster) {
@@ -1242,6 +1243,39 @@ void CompareGatherState(mc3d::CellCluster& actual, mc3d::CellCluster& expected) 
     EXPECT_TRUE(b[i]->GetBuffer().empty());
   }
 }
+}
+
+TEST(CellClusterGatherTest, FusedMotionMatchesSeparateMotionAndPartition) {
+  for (int count : {0, 1, 15, 16, 17, 33, 100}) {
+    for (int pattern = 0; pattern < 5; ++pattern) {
+      SCOPED_TRACE(count);
+      SCOPED_TRACE(pattern);
+      mc3d::Cell actual(123, 0), expected(123, 0);
+      for (auto* cell : {&actual, &expected}) {
+        cell->SetApex({0, 0, 0});
+        cell->SetSize(1, 1, 1);
+        cell->SetDt(0.5);
+        cell->GetBuffer().emplace_back(-1, 0, 0, -1, 0, 0);
+        for (int i = 0; i < count; ++i) {
+          // Exact lower and upper faces, multi-cell jumps, and mixed exits.
+          const double vx = pattern == 0 ? -1 : pattern == 1 ? 1 :
+                            pattern == 2 ? -7 : i % 2;
+          const double vz = pattern == 4 && i % 3 == 0 ? 5 : 0;
+          GatherAccess::MutableParticles(*cell).emplace_back(
+              0.5, 0.25, 0.5, vx, i / 128.0, vz);
+        }
+      }
+      expected.MoveParticles();
+      expected.Sort();
+      GatherAccess::MoveAndSort(actual);
+      auto compare = [](const auto& a, const auto& b) {
+        ASSERT_EQ(a.size(), b.size());
+        for (size_t i = 0; i < a.size(); ++i) ExpectSameParticle(a[i], b[i]);
+      };
+      compare(GatherAccess::Particles(actual), GatherAccess::Particles(expected));
+      compare(actual.GetBuffer(), expected.GetBuffer());
+    }
+  }
 }
 
 TEST(CellClusterGatherTest, SortAppendsSmallAndLargeExitGroupsInPartitionOrder) {

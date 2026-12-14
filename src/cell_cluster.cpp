@@ -228,8 +228,7 @@ StepResult CellCluster::AdvanceTimeStep(bool reuse_speed_bound, bool report_equi
         for (auto i = begin; i < end; ++i) {
           // SyncDt prepared moments; only the common dt changed since then.
           try {
-            cells[i].CalculateWithPreparedMoments();
-            if (sort_after_motion) cells[i].Sort();
+            cells[i].CalculateWithPreparedMoments(sort_after_motion);
           }
           catch (...) { if (!failure) failure = std::current_exception(); }
         }
